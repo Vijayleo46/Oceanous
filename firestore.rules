@@ -1,0 +1,615 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // Global helper primitives
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isOwner(userId) {
+      return isVerifiedUser() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser() && (
+        request.auth.token.email == 'vijaymartin72@gmail.com'
+        || exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+      );
+    }
+
+    function parentUserExists(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId));
+    }
+
+    // Validation Blueprint: UserProfile
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'displayName',
+          'examDate',
+          'dailyTargetQuestions',
+          'dailyTargetMinutes',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'displayName',
+          'examDate',
+          'dailyTargetQuestions',
+          'dailyTargetMinutes',
+          'theme',
+          'fontSize',
+          'language',
+          'notificationsEnabled',
+          'reducedMotion',
+          'highContrast',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId is string && isValidId(data.userId) && data.userId == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.examDate is string && data.examDate.size() == 10 && data.examDate.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.dailyTargetQuestions is int && data.dailyTargetQuestions >= 5 && data.dailyTargetQuestions <= 500
+        && data.dailyTargetMinutes is int && data.dailyTargetMinutes >= 15 && data.dailyTargetMinutes <= 960
+        && (!('theme' in data) || (data.theme is string && data.theme in ['dark', 'light'] && data.theme.size() <= 10))
+        && (!('fontSize' in data) || (data.fontSize is string && data.fontSize in ['compact', 'standard', 'large'] && data.fontSize.size() <= 15))
+        && (!('language' in data) || (data.language is string && data.language in ['English', 'Bilingual'] && data.language.size() <= 20))
+        && (!('notificationsEnabled' in data) || data.notificationsEnabled is bool)
+        && (!('reducedMotion' in data) || data.reducedMotion is bool)
+        && (!('highContrast' in data) || data.highContrast is bool)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: QuestionProgress
+    function isValidQuestionProgress(data, userId, questionId) {
+      return data.keys().hasAll([
+          'userId',
+          'questionId',
+          'subject',
+          'topic',
+          'bookmarked',
+          'favourite',
+          'attempts',
+          'correctCount',
+          'lastWrong',
+          'lastSelectedIndex',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'questionId',
+          'subject',
+          'topic',
+          'bookmarked',
+          'favourite',
+          'attempts',
+          'correctCount',
+          'lastWrong',
+          'lastSelectedIndex',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId is string && isValidId(data.userId) && data.userId == userId
+        && data.questionId is string && isValidId(data.questionId) && data.questionId == questionId
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 40
+        && data.subject in ['English', 'Reasoning', 'Quantitative Aptitude', 'General Awareness']
+        && data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 120
+        && data.bookmarked is bool
+        && data.favourite is bool
+        && data.attempts is int && data.attempts >= 0 && data.attempts <= 10000
+        && data.correctCount is int && data.correctCount >= 0 && data.correctCount <= data.attempts
+        && data.lastWrong is bool
+        && data.lastSelectedIndex is int && data.lastSelectedIndex >= -1 && data.lastSelectedIndex <= 3
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: MockAttempt (Immutable Scorecard)
+    function isValidMockAttempt(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'testId',
+          'testTitle',
+          'mode',
+          'score',
+          'maxScore',
+          'accuracy',
+          'correctCount',
+          'wrongCount',
+          'unattemptedCount',
+          'timeSpentSeconds',
+          'predictedRankBand',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'testId',
+          'testTitle',
+          'mode',
+          'score',
+          'maxScore',
+          'accuracy',
+          'correctCount',
+          'wrongCount',
+          'unattemptedCount',
+          'timeSpentSeconds',
+          'predictedRankBand',
+          'createdAt'
+        ])
+        && data.userId is string && isValidId(data.userId) && data.userId == userId
+        && data.testId is string && isValidId(data.testId)
+        && data.testTitle is string && data.testTitle.size() >= 1 && data.testTitle.size() <= 140
+        && data.mode is string && data.mode.size() >= 1 && data.mode.size() <= 20
+        && data.mode in ['full', 'section', 'simulator']
+        && (data.score is int || data.score is float) && data.score >= -100 && data.score <= 250
+        && (data.maxScore is int || data.maxScore is float) && data.maxScore > 0 && data.maxScore <= 250
+        && (data.accuracy is int || data.accuracy is float) && data.accuracy >= 0 && data.accuracy <= 100
+        && data.correctCount is int && data.correctCount >= 0 && data.correctCount <= 100
+        && data.wrongCount is int && data.wrongCount >= 0 && data.wrongCount <= 100
+        && data.unattemptedCount is int && data.unattemptedCount >= 0 && data.unattemptedCount <= 100
+        && data.timeSpentSeconds is int && data.timeSpentSeconds >= 0 && data.timeSpentSeconds <= 7200
+        && data.predictedRankBand is string && data.predictedRankBand.size() >= 1 && data.predictedRankBand.size() <= 80
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: StudySession
+    function isValidStudySession(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'subject',
+          'minutes',
+          'dateKey',
+          'notes',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'subject',
+          'minutes',
+          'dateKey',
+          'notes',
+          'createdAt'
+        ])
+        && data.userId is string && isValidId(data.userId) && data.userId == userId
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 40
+        && data.subject in ['English', 'Reasoning', 'Quantitative Aptitude', 'General Awareness', 'Mixed Revision']
+        && data.minutes is int && data.minutes >= 1 && data.minutes <= 600
+        && data.dateKey is string && data.dateKey.size() == 10 && data.dateKey.matches('^[0-9]{4}-[0-9]{2}-[0-9]{2}$')
+        && data.notes is string && data.notes.size() <= 200
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: TutorChat
+    function isValidTutorChat(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'subject',
+          'question',
+          'explanation',
+          'shortcutTrick',
+          'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'subject',
+          'question',
+          'explanation',
+          'shortcutTrick',
+          'createdAt'
+        ])
+        && data.userId is string && isValidId(data.userId) && data.userId == userId
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 60
+        && data.question is string && data.question.size() >= 1 && data.question.size() <= 1000
+        && data.explanation is string && data.explanation.size() >= 1 && data.explanation.size() <= 8000
+        && data.shortcutTrick is string && data.shortcutTrick.size() <= 1000
+        && data.createdAt is timestamp;
+    }
+
+    // Validation Blueprint: RevisionItem
+    function isValidRevisionItem(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'kind',
+          'title',
+          'content',
+          'completed',
+          'subject',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'kind',
+          'title',
+          'content',
+          'completed',
+          'subject',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.userId is string && isValidId(data.userId) && data.userId == userId
+        && data.kind is string && data.kind in ['note', 'checklist'] && data.kind.size() <= 20
+        && data.title is string && data.title.size() >= 1 && data.title.size() <= 160
+        && data.content is string && data.content.size() <= 2000
+        && data.completed is bool
+        && data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 40
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: LeaderboardEntry
+    function isValidLeaderboardEntry(data, userId) {
+      return data.keys().hasAll([
+          'userId',
+          'displayName',
+          'xp',
+          'accuracy',
+          'solvedCount',
+          'streakDays',
+          'rankTitle',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'userId',
+          'displayName',
+          'xp',
+          'accuracy',
+          'solvedCount',
+          'streakDays',
+          'rankTitle',
+          'updatedAt'
+        ])
+        && data.userId is string && isValidId(data.userId) && data.userId == userId
+        && data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 80
+        && data.xp is int && data.xp >= 0 && data.xp <= 1000000
+        && (data.accuracy is int || data.accuracy is float) && data.accuracy >= 0 && data.accuracy <= 100
+        && data.solvedCount is int && data.solvedCount >= 0 && data.solvedCount <= 100000
+        && data.streakDays is int && data.streakDays >= 0 && data.streakDays <= 3650
+        && data.rankTitle is string && data.rankTitle.size() >= 1 && data.rankTitle.size() <= 60
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: CustomQuestion
+    function isValidCustomQuestion(data, questionId) {
+      return data.keys().hasAll([
+          'questionId',
+          'subject',
+          'topic',
+          'year',
+          'difficulty',
+          'question',
+          'options',
+          'correctIndex',
+          'explanation',
+          'shortcut',
+          'published',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'questionId',
+          'subject',
+          'topic',
+          'year',
+          'difficulty',
+          'question',
+          'options',
+          'correctIndex',
+          'explanation',
+          'shortcut',
+          'published',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.questionId is string && isValidId(data.questionId) && data.questionId == questionId
+        && data.subject is string && data.subject in ['English', 'Reasoning', 'Quantitative Aptitude', 'General Awareness'] && data.subject.size() <= 40
+        && data.topic is string && data.topic.size() >= 1 && data.topic.size() <= 120
+        && data.year is int && data.year >= 2018 && data.year <= 2026
+        && data.difficulty is string && data.difficulty in ['Easy', 'Moderate', 'Challenging'] && data.difficulty.size() <= 20
+        && data.question is string && data.question.size() >= 5 && data.question.size() <= 1200
+        && data.options is list && data.options.size() == 4
+        && data.options[0] is string && data.options[0].size() >= 1 && data.options[0].size() <= 400
+        && data.options[1] is string && data.options[1].size() >= 1 && data.options[1].size() <= 400
+        && data.options[2] is string && data.options[2].size() >= 1 && data.options[2].size() <= 400
+        && data.options[3] is string && data.options[3].size() >= 1 && data.options[3].size() <= 400
+        && data.correctIndex is int && data.correctIndex >= 0 && data.correctIndex <= 3
+        && data.explanation is string && data.explanation.size() >= 5 && data.explanation.size() <= 2000
+        && data.shortcut is string && data.shortcut.size() <= 600
+        && data.published is bool
+        && data.createdBy is string && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Validation Blueprint: CurrentAffairEntry
+    function isValidCurrentAffairEntry(data, itemId) {
+      return data.keys().hasAll([
+          'itemId',
+          'month',
+          'category',
+          'title',
+          'summary',
+          'oneLiner',
+          'examAngle',
+          'published',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'itemId',
+          'month',
+          'category',
+          'title',
+          'summary',
+          'oneLiner',
+          'examAngle',
+          'published',
+          'createdBy',
+          'createdAt',
+          'updatedAt'
+        ])
+        && data.itemId is string && isValidId(data.itemId) && data.itemId == itemId
+        && data.month is string && data.month.size() >= 3 && data.month.size() <= 40
+        && data.category is string && data.category in ['Schemes', 'Awards', 'Sports', 'Science', 'Economy', 'International'] && data.category.size() <= 30
+        && data.title is string && data.title.size() >= 3 && data.title.size() <= 180
+        && data.summary is string && data.summary.size() >= 10 && data.summary.size() <= 1200
+        && data.oneLiner is string && data.oneLiner.size() >= 5 && data.oneLiner.size() <= 320
+        && data.examAngle is string && data.examAngle.size() >= 5 && data.examAngle.size() <= 400
+        && data.published is bool
+        && data.createdBy is string && isValidId(data.createdBy)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    // Admin membership lookup collection (read self only, immutable via client)
+    match /admins/{adminId} {
+      allow get: if isValidId(adminId) && isOwner(adminId);
+      allow list, create, update, delete: if false;
+    }
+
+    // Public Non-PII Leaderboard collection
+    match /leaderboard/{userId} {
+      allow get: if isValidId(userId) && isVerifiedUser();
+      allow list: if isVerifiedUser() && existing().xp >= 0;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().updatedAt == request.time
+        && parentUserExists(userId);
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidLeaderboardEntry(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().updatedAt == request.time
+        && parentUserExists(userId)
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'xp',
+          'accuracy',
+          'solvedCount',
+          'streakDays',
+          'rankTitle',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(userId) && isOwner(userId);
+    }
+
+    // Admin-curated official-pattern questions
+    match /questions/{questionId} {
+      allow get: if isValidId(questionId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isValidId(questionId)
+        && isAdmin()
+        && isValidCustomQuestion(incoming(), questionId)
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(questionId)
+        && isAdmin()
+        && isValidCustomQuestion(incoming(), questionId)
+        && incoming().questionId == existing().questionId
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'subject',
+          'topic',
+          'year',
+          'difficulty',
+          'question',
+          'options',
+          'correctIndex',
+          'explanation',
+          'shortcut',
+          'published',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(questionId) && isAdmin();
+    }
+
+    // Admin-curated current affairs capsules
+    match /current_affairs/{itemId} {
+      allow get: if isValidId(itemId) && (existing().published == true || isAdmin());
+      allow list: if existing().published == true || isAdmin();
+      allow create: if isValidId(itemId)
+        && isAdmin()
+        && isValidCurrentAffairEntry(incoming(), itemId)
+        && incoming().createdBy == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(itemId)
+        && isAdmin()
+        && isValidCurrentAffairEntry(incoming(), itemId)
+        && incoming().itemId == existing().itemId
+        && incoming().createdBy == existing().createdBy
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'month',
+          'category',
+          'title',
+          'summary',
+          'oneLiner',
+          'examAngle',
+          'published',
+          'updatedAt'
+        ]);
+      allow delete: if isValidId(itemId) && isAdmin();
+    }
+
+    // Users collection (strictly owner-only, no listing)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && isOwner(userId);
+      allow list: if false;
+      allow create: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isValidId(userId)
+        && isOwner(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().userId == existing().userId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly([
+          'displayName',
+          'examDate',
+          'dailyTargetQuestions',
+          'dailyTargetMinutes',
+          'theme',
+          'fontSize',
+          'language',
+          'notificationsEnabled',
+          'reducedMotion',
+          'highContrast',
+          'updatedAt'
+        ]);
+      allow delete: if false;
+
+      // Subcollection: QuestionProgress
+      match /questionProgress/{questionId} {
+        allow get: if isValidId(userId) && isValidId(questionId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(questionId)
+          && isOwner(userId)
+          && isValidQuestionProgress(incoming(), userId, questionId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isValidId(userId)
+          && isValidId(questionId)
+          && isOwner(userId)
+          && isValidQuestionProgress(incoming(), userId, questionId)
+          && incoming().userId == existing().userId
+          && incoming().questionId == existing().questionId
+          && incoming().subject == existing().subject
+          && incoming().topic == existing().topic
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId)
+          && (
+            incoming().diff(existing()).affectedKeys().hasOnly(['bookmarked', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['favourite', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['attempts', 'correctCount', 'lastWrong', 'lastSelectedIndex', 'updatedAt'])
+            || incoming().diff(existing()).affectedKeys().hasOnly(['bookmarked', 'favourite', 'attempts', 'correctCount', 'lastWrong', 'lastSelectedIndex', 'updatedAt'])
+          );
+        allow delete: if isValidId(userId) && isValidId(questionId) && isOwner(userId);
+      }
+
+      // Subcollection: MockAttempts (Immutable scorecards)
+      match /mockAttempts/{attemptId} {
+        allow get: if isValidId(userId) && isValidId(attemptId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(attemptId)
+          && isOwner(userId)
+          && isValidMockAttempt(incoming(), userId)
+          && incoming().createdAt == request.time
+          && parentUserExists(userId);
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(attemptId) && isOwner(userId);
+      }
+
+      // Subcollection: StudySessions
+      match /studySessions/{sessionId} {
+        allow get: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(sessionId)
+          && isOwner(userId)
+          && isValidStudySession(incoming(), userId)
+          && incoming().createdAt == request.time
+          && parentUserExists(userId);
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(sessionId) && isOwner(userId);
+      }
+
+      // Subcollection: TutorChats
+      match /tutorChats/{chatId} {
+        allow get: if isValidId(userId) && isValidId(chatId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(chatId)
+          && isOwner(userId)
+          && isValidTutorChat(incoming(), userId)
+          && incoming().createdAt == request.time
+          && parentUserExists(userId);
+        allow update: if false;
+        allow delete: if isValidId(userId) && isValidId(chatId) && isOwner(userId);
+      }
+
+      // Subcollection: RevisionItems (Quick Notes & Checklist)
+      match /revisionItems/{itemId} {
+        allow get: if isValidId(userId) && isValidId(itemId) && isOwner(userId);
+        allow list: if isValidId(userId) && isOwner(userId) && existing().userId == request.auth.uid;
+        allow create: if isValidId(userId)
+          && isValidId(itemId)
+          && isOwner(userId)
+          && isValidRevisionItem(incoming(), userId)
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId);
+        allow update: if isValidId(userId)
+          && isValidId(itemId)
+          && isOwner(userId)
+          && isValidRevisionItem(incoming(), userId)
+          && incoming().userId == existing().userId
+          && incoming().kind == existing().kind
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && parentUserExists(userId)
+          && incoming().diff(existing()).affectedKeys().hasOnly(['title', 'content', 'completed', 'subject', 'updatedAt']);
+        allow delete: if isValidId(userId) && isValidId(itemId) && isOwner(userId);
+      }
+    }
+  }
+}

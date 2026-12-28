@@ -1,0 +1,612 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Student preparation profile, targets, preferences, and accessibility settings.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "examDate": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "dailyTargetQuestions": {
+          "type": "number"
+        },
+        "dailyTargetMinutes": {
+          "type": "number"
+        },
+        "theme": {
+          "type": "string",
+          "enum": ["dark", "light"],
+          "maxLength": 10
+        },
+        "fontSize": {
+          "type": "string",
+          "enum": ["compact", "standard", "large"],
+          "maxLength": 15
+        },
+        "language": {
+          "type": "string",
+          "enum": ["English", "Bilingual"],
+          "maxLength": 20
+        },
+        "notificationsEnabled": {
+          "type": "boolean"
+        },
+        "reducedMotion": {
+          "type": "boolean"
+        },
+        "highContrast": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "examDate",
+        "dailyTargetQuestions",
+        "dailyTargetMinutes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "QuestionProgress": {
+      "title": "QuestionProgress",
+      "description": "Per-question bookmark, favourite, accuracy, and mistake tracking for a student.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "questionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subject": {
+          "type": "string",
+          "enum": [
+            "English",
+            "Reasoning",
+            "Quantitative Aptitude",
+            "General Awareness"
+          ],
+          "maxLength": 40
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "bookmarked": {
+          "type": "boolean"
+        },
+        "favourite": {
+          "type": "boolean"
+        },
+        "attempts": {
+          "type": "number"
+        },
+        "correctCount": {
+          "type": "number"
+        },
+        "lastWrong": {
+          "type": "boolean"
+        },
+        "lastSelectedIndex": {
+          "type": "number"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "questionId",
+        "subject",
+        "topic",
+        "bookmarked",
+        "favourite",
+        "attempts",
+        "correctCount",
+        "lastWrong",
+        "lastSelectedIndex",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "MockAttempt": {
+      "title": "MockAttempt",
+      "description": "Immutable scorecard for completed Mock Tests and Exam Simulator sessions.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "testId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "testTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 140
+        },
+        "mode": {
+          "type": "string",
+          "enum": ["full", "section", "simulator"],
+          "maxLength": 20
+        },
+        "score": {
+          "type": "number"
+        },
+        "maxScore": {
+          "type": "number"
+        },
+        "accuracy": {
+          "type": "number"
+        },
+        "correctCount": {
+          "type": "number"
+        },
+        "wrongCount": {
+          "type": "number"
+        },
+        "unattemptedCount": {
+          "type": "number"
+        },
+        "timeSpentSeconds": {
+          "type": "number"
+        },
+        "predictedRankBand": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "testId",
+        "testTitle",
+        "mode",
+        "score",
+        "maxScore",
+        "accuracy",
+        "correctCount",
+        "wrongCount",
+        "unattemptedCount",
+        "timeSpentSeconds",
+        "predictedRankBand",
+        "createdAt"
+      ]
+    },
+    "StudySession": {
+      "title": "StudySession",
+      "description": "Logged study timer session for daily study time tracking and heatmap.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subject": {
+          "type": "string",
+          "enum": [
+            "English",
+            "Reasoning",
+            "Quantitative Aptitude",
+            "General Awareness",
+            "Mixed Revision"
+          ],
+          "maxLength": 40
+        },
+        "minutes": {
+          "type": "number"
+        },
+        "dateKey": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 10,
+          "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}$"
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 200
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "subject",
+        "minutes",
+        "dateKey",
+        "notes",
+        "createdAt"
+      ]
+    },
+    "TutorChat": {
+      "title": "TutorChat",
+      "description": "Saved AI Tutor question and explanation entry.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subject": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "question": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 1000
+        },
+        "explanation": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 8000
+        },
+        "shortcutTrick": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "subject",
+        "question",
+        "explanation",
+        "shortcutTrick",
+        "createdAt"
+      ]
+    },
+    "RevisionItem": {
+      "title": "RevisionItem",
+      "description": "Student Quick Notes and Revision Checklist entries inside Revision Hub.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["note", "checklist"],
+          "maxLength": 20
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 160
+        },
+        "content": {
+          "type": "string",
+          "maxLength": 2000
+        },
+        "completed": {
+          "type": "boolean"
+        },
+        "subject": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "kind",
+        "title",
+        "content",
+        "completed",
+        "subject",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "LeaderboardEntry": {
+      "title": "LeaderboardEntry",
+      "description": "Public non-PII standing metrics for Oceanous scholar rankings.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "xp": {
+          "type": "number"
+        },
+        "accuracy": {
+          "type": "number"
+        },
+        "solvedCount": {
+          "type": "number"
+        },
+        "streakDays": {
+          "type": "number"
+        },
+        "rankTitle": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 60
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "xp",
+        "accuracy",
+        "solvedCount",
+        "streakDays",
+        "rankTitle",
+        "updatedAt"
+      ]
+    },
+    "CustomQuestion": {
+      "title": "CustomQuestion",
+      "description": "Admin-curated official syllabus and practice questions.",
+      "type": "object",
+      "properties": {
+        "questionId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "subject": {
+          "type": "string",
+          "enum": ["English", "Reasoning", "Quantitative Aptitude", "General Awareness"],
+          "maxLength": 40
+        },
+        "topic": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "year": {
+          "type": "number"
+        },
+        "difficulty": {
+          "type": "string",
+          "enum": ["Easy", "Moderate", "Challenging"],
+          "maxLength": 20
+        },
+        "question": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1200
+        },
+        "options": {
+          "type": "array"
+        },
+        "correctIndex": {
+          "type": "number"
+        },
+        "explanation": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 2000
+        },
+        "shortcut": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "questionId",
+        "subject",
+        "topic",
+        "year",
+        "difficulty",
+        "question",
+        "options",
+        "correctIndex",
+        "explanation",
+        "shortcut",
+        "published",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CurrentAffairEntry": {
+      "title": "CurrentAffairEntry",
+      "description": "Admin-curated Current Affairs capsules and exam briefs.",
+      "type": "object",
+      "properties": {
+        "itemId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "month": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40
+        },
+        "category": {
+          "type": "string",
+          "enum": ["Schemes", "Awards", "Sports", "Science", "Economy", "International"],
+          "maxLength": 30
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 180
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 10,
+          "maxLength": 1200
+        },
+        "oneLiner": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 320
+        },
+        "examAngle": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 400
+        },
+        "published": {
+          "type": "boolean"
+        },
+        "createdBy": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "itemId",
+        "month",
+        "category",
+        "title",
+        "summary",
+        "oneLiner",
+        "examAngle",
+        "published",
+        "createdBy",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Student preparation profile and settings."
+    },
+    "/users/{userId}/questionProgress/{questionId}": {
+      "schema": { "$ref": "#/entities/QuestionProgress" },
+      "description": "Per-question attempts, accuracy, bookmarks, and mistake flags."
+    },
+    "/users/{userId}/mockAttempts/{attemptId}": {
+      "schema": { "$ref": "#/entities/MockAttempt" },
+      "description": "Immutable mock test and simulator result records."
+    },
+    "/users/{userId}/studySessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/StudySession" },
+      "description": "Study time tracker session logs."
+    },
+    "/users/{userId}/tutorChats/{chatId}": {
+      "schema": { "$ref": "#/entities/TutorChat" },
+      "description": "Saved AI Tutor explanations and shortcut tricks."
+    },
+    "/users/{userId}/revisionItems/{itemId}": {
+      "schema": { "$ref": "#/entities/RevisionItem" },
+      "description": "Revision Hub quick notes and checklist tasks."
+    },
+    "/leaderboard/{userId}": {
+      "schema": { "$ref": "#/entities/LeaderboardEntry" },
+      "description": "Public non-PII scholar leaderboard standings."
+    },
+    "/questions/{questionId}": {
+      "schema": { "$ref": "#/entities/CustomQuestion" },
+      "description": "Admin-curated official-pattern SSC CHSL practice questions."
+    },
+    "/current_affairs/{itemId}": {
+      "schema": { "$ref": "#/entities/CurrentAffairEntry" },
+      "description": "Admin-curated monthly current affairs capsules."
+    }
+  }
+}

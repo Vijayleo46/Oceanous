@@ -1,0 +1,216 @@
+@import "tailwindcss";
+@custom-variant dark (&:where(.dark, .dark *));
+
+@layer base {
+  :root {
+    --font-display: 'Playfair Display', Georgia, serif;
+    --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+    /* OCEANOUS DESIGN SYSTEM — PREMIUM WHITE EDITION (Primary) */
+    --bg-canvas: #FAF9F6;
+    --bg-surface: #FFFFFF;
+    --bg-card: #FFFDF8;
+    --bg-surface-elevated: #FFFDF8;
+    --bg-input: #FFFFFF;
+    --text-primary: #111111;
+    --text-secondary: #666666;
+    --text-muted: #888888;
+    --border-hairline: #ECE6DA;
+    --border-strong: #E8D8B5;
+    --accent-gold: #C8A96A;
+    --accent-gold-light: #E8D8B5;
+    --accent-gold-soft: rgba(200, 169, 106, 0.11);
+    --accent-gold-text: #8F7239;
+    --status-success: #1E8E5A;
+    --status-warning: #D89B2B;
+    --status-danger: #D64545;
+    --shadow-luxury: 0 12px 36px -14px rgba(17, 17, 17, 0.06), 0 2px 10px -2px rgba(200, 169, 106, 0.09);
+    --shadow-luxury-hover: 0 22px 50px -16px rgba(17, 17, 17, 0.09), 0 6px 20px -4px rgba(200, 169, 106, 0.18);
+  }
+
+  html.dark {
+    /* Optional Secondary Obsidian Theme */
+    --bg-canvas: #0E0D0B;
+    --bg-surface: #171512;
+    --bg-card: #1B1915;
+    --bg-surface-elevated: #221F1A;
+    --bg-input: #171512;
+    --text-primary: #FAF9F6;
+    --text-secondary: #B8B2A6;
+    --text-muted: #888276;
+    --border-hairline: rgba(232, 216, 181, 0.14);
+    --border-strong: rgba(200, 169, 106, 0.34);
+    --accent-gold: #C8A96A;
+    --accent-gold-light: #E8D8B5;
+    --accent-gold-soft: rgba(200, 169, 106, 0.14);
+    --accent-gold-text: #E8D8B5;
+    --status-success: #28A96E;
+    --status-warning: #E5AA3B;
+    --status-danger: #E35D5D;
+    --shadow-luxury: 0 14px 40px -14px rgba(0, 0, 0, 0.45);
+    --shadow-luxury-hover: 0 22px 50px -16px rgba(0, 0, 0, 0.6);
+  }
+
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+  }
+
+  body {
+    background-color: var(--bg-canvas);
+    color: var(--text-primary);
+    line-height: 1.65;
+  }
+
+  html.font-scale-compact {
+    font-size: 14px;
+  }
+  html.font-scale-standard {
+    font-size: 16px;
+  }
+  html.font-scale-large {
+    font-size: 18px;
+  }
+
+  html.high-contrast {
+    --border-hairline: #C8A96A;
+    --text-secondary: #222222;
+  }
+  html.dark.high-contrast {
+    --border-hairline: rgba(200, 169, 106, 0.45);
+    --text-secondary: #EFECE6;
+  }
+
+  h1, h2, .font-display, .font-editorial {
+    font-family: var(--font-display);
+    text-wrap: balance;
+    letter-spacing: -0.015em;
+  }
+
+  h3, h4 {
+    font-family: var(--font-sans);
+    text-wrap: balance;
+  }
+
+  .font-mono, .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+.ocean-canvas {
+  background-color: var(--bg-canvas);
+  color: var(--text-primary);
+}
+
+/* Luxury Floating White Card (#FFFDF8 / #FFFFFF, Gold/Stone Border, Soft Elevation) */
+.ocean-glass {
+  background-color: var(--bg-card);
+  border: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-luxury);
+  transition:
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ocean-glass-elevated {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-luxury-hover);
+}
+
+.ocean-input {
+  background-color: var(--bg-input);
+  border: 1px solid var(--border-hairline);
+  color: var(--text-primary);
+  transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ocean-input:focus {
+  outline: none;
+  border-color: var(--accent-gold);
+  box-shadow: 0 0 0 3px rgba(200, 169, 106, 0.14);
+}
+
+/* Primary Luxury Button: White bg, Gold border, Black text -> Hover: Gold bg, White text */
+.ocean-btn-gold {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--accent-gold);
+  color: var(--text-primary);
+  font-weight: 600;
+  transition:
+    background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ocean-btn-gold:hover {
+  background-color: var(--accent-gold);
+  color: #FFFFFF;
+  box-shadow: 0 10px 24px -10px rgba(200, 169, 106, 0.55);
+}
+
+/* Active solid gold state for selected tabs/filters */
+.ocean-btn-gold-active {
+  background-color: var(--accent-gold);
+  border: 1px solid var(--accent-gold);
+  color: #FFFFFF;
+  font-weight: 600;
+}
+
+/* Secondary Luxury Button: Transparent bg, Light Gold / Stone border */
+.ocean-btn-outline {
+  border: 1px solid var(--border-strong);
+  color: var(--text-primary);
+  background: transparent;
+  transition:
+    background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    border-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
+    transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+.ocean-btn-outline:hover {
+  background-color: var(--bg-card);
+  border-color: var(--accent-gold);
+}
+
+/* Soft Champagne Lighting Gradient Helper (No neon/blue) */
+.ocean-sunlight-glow {
+  background: radial-gradient(circle at 50% 50%, rgba(232, 216, 181, 0.48) 0%, rgba(200, 169, 106, 0.14) 45%, transparent 72%);
+}
+
+/* Custom subtle scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(200, 169, 106, 0.35);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(200, 169, 106, 0.65);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+html.reduce-motion *, html.reduce-motion *::before, html.reduce-motion *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+  scroll-behavior: auto !important;
+}

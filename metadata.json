@@ -1,0 +1,6 @@
+{
+  "name": "CHSL 2026 Last Mission",
+  "description": "AI-powered SSC CHSL Tier-1 final-days preparation command center with PYQs (2018-2025), trend analysis, CBT exam simulator, mock tests, formula cards, current affairs, and Gemini AI tutoring.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
