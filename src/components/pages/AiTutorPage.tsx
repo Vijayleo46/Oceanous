@@ -1,21 +1,10 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Bot, Check, Clock, Layers, Send, Sparkles, Timer, X } from 'lucide-react';
+import { Bot, Check, Clock, Layers, Sparkles, Timer, X, Zap } from 'lucide-react';
 import { PYQ_BANK } from '../../data/questions';
 import { SSC_CHSL_SYLLABUS } from '../../data/syllabus';
+import { FastTutorStreamPanel } from '../ai/FastTutorStreamPanel';
 import type { QuestionProgressRecord, SubjectName, TutorChatRecord } from '../../lib/firebase';
 
-interface AiTutorResponse {
-  stepByStep: string[];
-  shortcutTrick: string;
-  formulaUsed: string;
-  easierMethod: string;
-  similarQuestions: Array<{
-    prompt: string;
-    options: string[];
-    correctIndex: number;
-    explanation: string;
-  }>;
-}
 
 interface GeneratedPracticeQuestion {
   subtopic: string;
@@ -83,27 +72,6 @@ interface AiTutorPageProps {
   }) => Promise<void>;
 }
 
-const STARTER_PROMPTS = [
-  {
-    subject: 'Quantitative Aptitude',
-    question: 'If x + 1/x = 4, find x⁴ + 1/x⁴ using the fastest exam shortcut.',
-  },
-  {
-    subject: 'English',
-    question:
-      'Explain the difference between "No sooner...than" and "Hardly...when" for SSC CHSL Error Spotting.',
-  },
-  {
-    subject: 'Reasoning',
-    question:
-      'How do I quickly solve 3-number set analogy questions like (6, 9, 45) in under 20 seconds?',
-  },
-  {
-    subject: 'General Awareness',
-    question: 'Give a memory trick for the 42nd, 44th, and 86th Constitutional Amendments.',
-  },
-];
-
 function formatTimer(seconds: number): string {
   const safe = Math.max(0, seconds);
   const mins = Math.floor(safe / 60);
@@ -118,14 +86,6 @@ export function AiTutorPage({
   onSaveTutorChat,
 }: AiTutorPageProps) {
   const [activeTab, setActiveTab] = useState<'solver' | 'generator' | 'coach-plan'>('solver');
-
-  // Doubt Solver state
-  const [subject, setSubject] = useState(initialPrompt?.subject || 'Quantitative Aptitude');
-  const [question, setQuestion] = useState(initialPrompt?.question || '');
-  const [loading, setLoading] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<AiTutorResponse | null>(null);
-  const [practiceAnswers, setPracticeAnswers] = useState<Record<number, number>>({});
 
   // Syllabus Practice & Topic Quiz Generator state
   const [genSubject, setGenSubject] = useState<SubjectName>('Quantitative Aptitude');
@@ -158,8 +118,6 @@ export function AiTutorPage({
   useEffect(() => {
     if (initialPrompt?.question) {
       setActiveTab('solver');
-      setQuestion(initialPrompt.question);
-      setSubject(initialPrompt.subject || 'Quantitative Aptitude');
     }
   }, [initialPrompt]);
 
@@ -235,46 +193,6 @@ export function AiTutorPage({
     return { wrongEntries, wrongTopics, accuracyBySubject, missedSummaries };
   }, [progressMap]);
 
-  const askTutor = async (qText: string, subj: string) => {
-    const trimmed = qText.trim();
-    if (trimmed.length < 4) {
-      setError('Please enter a question of at least 4 characters.');
-      return;
-    }
-    setLoading(true);
-    setError(null);
-    setPracticeAnswers({});
-
-    try {
-      const resp = await fetch('/api/ai/tutor', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ question: trimmed, subject: subj }),
-      });
-      const data = await resp.json();
-      if (!resp.ok) {
-        throw new Error(data.error || 'AI Coach request failed.');
-      }
-      const typed = data as AiTutorResponse;
-      setResult(typed);
-
-      await onSaveTutorChat({
-        subject: subj,
-        question: trimmed,
-        explanation: typed.stepByStep.join('\n'),
-        shortcutTrick: typed.shortcutTrick,
-      });
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to reach AI Coach.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-    void askTutor(question, subject);
-  };
 
   const handleGenerateSet = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -402,241 +320,64 @@ export function AiTutorPage({
     <div className="space-y-6 pb-10">
       <div className="pb-6 border-b border-[var(--border-hairline)] flex flex-col lg:flex-row lg:items-end justify-between gap-4">
         <div>
-          <p className="text-xs font-mono text-[var(--accent-gold-text)]">
-            Last 48 Hours · Intelligent Revision Engine
+          <p className="text-xs font-mono uppercase tracking-[0.14em] text-[var(--accent-gold-text)]">
+            Ultra-Fast Mode · Streaming SSC CHSL Tutor
           </p>
-          <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">
-            AI Coach
+          <h1 className="font-display text-3xl sm:text-4xl font-semibold tracking-tight mt-1 text-[var(--text-primary)]">
+            Oceanous AI Tutor
           </h1>
           <p className="text-sm text-[var(--text-secondary)] mt-1 max-w-2xl">
-            Explain concepts simply, learn shortcut methods, generate original practice questions,
-            analyze mistakes, and build personalized 48-hour revision plans.
+            Instant streamed answers grounded strictly in the official SSC CHSL syllabus, Formula
+            Library, Grammar Rules, Reasoning Tricks, GK Notes &amp; PYQ patterns.
           </p>
         </div>
 
-        <div className="inline-flex flex-wrap rounded-lg border border-[var(--border-hairline)] p-1 bg-[var(--bg-surface)] self-start gap-1">
+        <div className="inline-flex flex-wrap rounded-full border border-[var(--border-hairline)] p-1 bg-[var(--bg-surface)] self-start gap-1 shadow-[0_6px_24px_rgba(0,0,0,0.03)]">
           <button
             type="button"
             onClick={() => setActiveTab('solver')}
-            className={`px-3.5 py-1.5 text-xs rounded-md transition-colors inline-flex items-center gap-1.5 ${
+            className={`px-4 py-1.5 text-xs rounded-full transition-all duration-400 inline-flex items-center gap-1.5 ${
               activeTab === 'solver'
                 ? 'ocean-btn-gold-active font-medium'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
-            <Sparkles className="w-3.5 h-3.5" />
-            Explain &amp; Shortcuts
+            <Zap className="w-3.5 h-3.5" strokeWidth={1.35} />
+            Ultra-Fast Tutor
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('generator')}
-            className={`px-3.5 py-1.5 text-xs rounded-md transition-colors inline-flex items-center gap-1.5 ${
+            className={`px-4 py-1.5 text-xs rounded-full transition-all duration-400 inline-flex items-center gap-1.5 ${
               activeTab === 'generator'
                 ? 'ocean-btn-gold-active font-medium'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
-            <Layers className="w-3.5 h-3.5" />
+            <Layers className="w-3.5 h-3.5" strokeWidth={1.35} />
             Generate Practice
           </button>
           <button
             type="button"
             onClick={() => setActiveTab('coach-plan')}
-            className={`px-3.5 py-1.5 text-xs rounded-md transition-colors inline-flex items-center gap-1.5 ${
+            className={`px-4 py-1.5 text-xs rounded-full transition-all duration-400 inline-flex items-center gap-1.5 ${
               activeTab === 'coach-plan'
                 ? 'ocean-btn-gold-active font-medium'
                 : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
             }`}
           >
-            <Bot className="w-3.5 h-3.5" />
+            <Bot className="w-3.5 h-3.5" strokeWidth={1.35} />
             Mistake Analysis &amp; 48h Plan
           </button>
         </div>
       </div>
 
       {activeTab === 'solver' && (
-        <>
-          <form onSubmit={handleSubmit} className="ocean-glass rounded-[22px] p-6 space-y-4">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <label className="text-xs font-medium text-[var(--text-secondary)]">
-                Subject Context
-              </label>
-              <select
-                value={subject}
-                onChange={(e) => setSubject(e.target.value)}
-                className="ocean-input rounded-lg px-3 py-1.5 text-xs"
-              >
-                <option value="Quantitative Aptitude">Quantitative Aptitude</option>
-                <option value="Reasoning">General Intelligence &amp; Reasoning</option>
-                <option value="English">English</option>
-                <option value="General Awareness">General Awareness</option>
-              </select>
-            </div>
-
-            <textarea
-              rows={3}
-              maxLength={1500}
-              value={question}
-              onChange={(e) => setQuestion(e.target.value)}
-              placeholder="Paste any SSC CHSL question, concept, or formula doubt..."
-              className="w-full ocean-input rounded-lg px-4 py-3 text-sm resize-y"
-            />
-
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="flex flex-wrap gap-3">
-                {STARTER_PROMPTS.map((item, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    onClick={() => {
-                      setSubject(item.subject);
-                      setQuestion(item.question);
-                      void askTutor(item.question, item.subject);
-                    }}
-                    className="text-xs text-[var(--text-secondary)] hover:text-[var(--accent-gold-text)] underline underline-offset-4"
-                  >
-                    Try: {item.subject}
-                  </button>
-                ))}
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="px-5 py-2 text-xs rounded-lg ocean-btn-gold disabled:opacity-50 inline-flex items-center gap-2 whitespace-nowrap"
-              >
-                <Send className="w-3.5 h-3.5" />
-                {loading ? 'Solving...' : 'Explain with AI Coach'}
-              </button>
-            </div>
-
-            {error && <p className="text-xs text-[#D64545]">{error}</p>}
-          </form>
-
-          {result && (
-            <div className="space-y-5">
-              <div className="ocean-glass rounded-[22px] p-6 space-y-5">
-                <div className="flex items-center gap-2 text-xs font-mono text-[var(--accent-gold-text)]">
-                  <Sparkles className="w-4 h-4" />
-                  Simple Concept Breakdown &amp; Shortcut
-                </div>
-
-                <div className="space-y-2">
-                  <h2 className="text-sm font-semibold">Step-by-Step Explanation</h2>
-                  <ol className="space-y-2 list-decimal pl-5 text-sm text-[var(--text-secondary)] leading-relaxed">
-                    {result.stepByStep.map((step, i) => (
-                      <li key={i}>{step}</li>
-                    ))}
-                  </ol>
-                </div>
-
-                <div className="grid grid-cols-1 md:grid-cols-3 gap-4 pt-4 border-t border-[var(--border-hairline)]">
-                  <div className="space-y-1">
-                    <div className="text-xs font-medium text-[#1E8E5A]">Shortcut Method</div>
-                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                      {result.shortcutTrick}
-                    </p>
-                  </div>
-                  <div className="space-y-1">
-                    <div className="text-xs font-medium text-[var(--accent-gold-text)]">
-                      Formula / Rule
-                    </div>
-                    <p className="text-xs font-mono leading-relaxed">{result.formulaUsed}</p>
-                  </div>
-                  <div className="space-y-1">
-                    <div className="text-xs font-medium">Simple Intuition</div>
-                    <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                      {result.easierMethod}
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {result.similarQuestions?.length > 0 && (
-                <div className="ocean-glass rounded-[22px] p-6 space-y-4">
-                  <h3 className="text-base font-semibold">Practice Similar Questions</h3>
-                  <div className="space-y-5">
-                    {result.similarQuestions.map((sq, qIdx) => {
-                      const chosen = practiceAnswers[qIdx];
-                      const answered = chosen !== undefined;
-                      return (
-                        <div
-                          key={qIdx}
-                          className="pt-4 border-t border-[var(--border-hairline)] first:border-t-0 first:pt-0 space-y-3"
-                        >
-                          <p className="text-sm font-medium">
-                            {qIdx + 1}. {sq.prompt}
-                          </p>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                            {sq.options.map((opt, optIdx) => {
-                              const isChosen = chosen === optIdx;
-                              const isRight = optIdx === sq.correctIndex;
-                              let cls =
-                                'border-[var(--border-hairline)] hover:border-[var(--accent-gold)]';
-                              if (answered) {
-                                if (isRight) cls = 'border-[#1E8E5A] bg-[#1E8E5A]/10';
-                                else if (isChosen) cls = 'border-[#D64545] bg-[#D64545]/10';
-                              }
-                              return (
-                                <button
-                                  key={optIdx}
-                                  type="button"
-                                  onClick={() =>
-                                    setPracticeAnswers((prev) => ({ ...prev, [qIdx]: optIdx }))
-                                  }
-                                  className={`text-left px-3.5 py-2.5 rounded-lg border text-xs transition-colors flex items-center justify-between gap-2 ${cls}`}
-                                >
-                                  <span>
-                                    {String.fromCharCode(65 + optIdx)}. {opt}
-                                  </span>
-                                  {answered && isRight && (
-                                    <Check className="w-3.5 h-3.5 text-[#1E8E5A]" />
-                                  )}
-                                  {answered && isChosen && !isRight && (
-                                    <X className="w-3.5 h-3.5 text-[#D64545]" />
-                                  )}
-                                </button>
-                              );
-                            })}
-                          </div>
-                          {answered && (
-                            <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
-                              {sq.explanation}
-                            </p>
-                          )}
-                        </div>
-                      );
-                    })}
-                  </div>
-                </div>
-              )}
-            </div>
-          )}
-
-          {tutorHistory.length > 0 && (
-            <div className="ocean-glass rounded-[22px] p-6 space-y-4">
-              <h2 className="text-base font-semibold">Saved Coach Notes</h2>
-              <div className="space-y-3">
-                {tutorHistory.slice(0, 5).map((item, idx) => (
-                  <div
-                    key={item.id || idx}
-                    className="pt-3 border-t border-[var(--border-hairline)] first:border-t-0 first:pt-0 space-y-1.5"
-                  >
-                    <div className="text-xs text-[var(--accent-gold-text)] font-mono">
-                      {item.subject}
-                    </div>
-                    <div className="text-sm font-medium">{item.question}</div>
-                    {item.shortcutTrick && (
-                      <div className="text-xs text-[var(--text-secondary)]">
-                        Shortcut: {item.shortcutTrick}
-                      </div>
-                    )}
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-        </>
+        <FastTutorStreamPanel
+          initialPrompt={initialPrompt}
+          tutorHistory={tutorHistory}
+          onSaveTutorChat={onSaveTutorChat}
+        />
       )}
 
       {activeTab === 'generator' && (

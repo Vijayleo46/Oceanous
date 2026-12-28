@@ -1,8 +1,18 @@
 import 'dotenv/config';
 import express from 'express';
 import path from 'path';
+import zlib from 'zlib';
 import { fileURLToPath } from 'url';
 import { GoogleGenAI } from '@google/genai';
+import {
+  classifyComplexity,
+  getCachedAnswer,
+  getInstantSuggestions,
+  getKnowledgeStats,
+  retrieveKnowledge,
+  setCachedAnswer,
+  warmupKnowledgeEmbeddings,
+} from './server/knowledgeBase.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -10,15 +20,49 @@ const __dirname = path.dirname(__filename);
 const app = express();
 app.use(express.json({ limit: '1mb' }));
 
+// Lightweight gzip compression for JSON API responses (never buffers SSE streams)
+app.use((req, res, next) => {
+  const acceptEncoding = String(req.headers['accept-encoding'] || '');
+  if (
+    !req.path.startsWith('/api/') ||
+    req.path === '/api/ai/tutor/stream' ||
+    !acceptEncoding.includes('gzip')
+  ) {
+    return next();
+  }
+  const origJson = res.json.bind(res);
+  res.json = ((body: unknown) => {
+    try {
+      const payload = Buffer.from(JSON.stringify(body), 'utf8');
+      if (payload.length < 1024) {
+        return origJson(body);
+      }
+      const compressed = zlib.gzipSync(payload);
+      res.setHeader('Content-Type', 'application/json; charset=utf-8');
+      res.setHeader('Content-Encoding', 'gzip');
+      res.setHeader('Vary', 'Accept-Encoding');
+      res.setHeader('Content-Length', String(compressed.length));
+      return res.send(compressed);
+    } catch {
+      return origJson(body);
+    }
+  }) as typeof res.json;
+  next();
+});
+
+let cachedAiClient: GoogleGenAI | null = null;
 function getAiClient() {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) {
     throw new Error('GEMINI_API_KEY is not configured in server environment.');
   }
-  return new GoogleGenAI({
-    apiKey,
-    httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
-  });
+  if (!cachedAiClient) {
+    cachedAiClient = new GoogleGenAI({
+      apiKey,
+      httpOptions: { headers: { 'User-Agent': 'aistudio-build' } },
+    });
+  }
+  return cachedAiClient;
 }
 
 function getHttpStatusFromError(err: unknown): number {
@@ -29,7 +73,255 @@ function getHttpStatusFromError(err: unknown): number {
   return 500;
 }
 
-// 1. AI Tutor Endpoint
+function formatSse(event: string, data: unknown): string {
+  return `event: ${event}\ndata: ${JSON.stringify(data)}\n\n`;
+}
+
+// 0a. Instant Search Suggestions while typing (<5ms from preloaded Oceanous KB)
+app.get('/api/ai/tutor/suggest', (req, res) => {
+  const q = typeof req.query.q === 'string' ? req.query.q.slice(0, 160) : '';
+  const subject = typeof req.query.subject === 'string' ? req.query.subject.slice(0, 60) : 'All';
+  const suggestions = getInstantSuggestions(q, subject, 6);
+  res.setHeader('Cache-Control', 'private, max-age=30');
+  return res.json({ suggestions });
+});
+
+// 0b. Knowledge Base readiness summary
+app.get('/api/ai/tutor/stats', (_req, res) => {
+  return res.json(getKnowledgeStats());
+});
+
+// 0c. Ultra-Fast Streaming AI Tutor (SSE + Hybrid Semantic Search + Server Cache)
+app.post('/api/ai/tutor/stream', async (req, res) => {
+  const startedAt = Date.now();
+  const { question, subject, history } = req.body ?? {};
+  if (typeof question !== 'string' || question.trim().length < 2 || question.trim().length > 1500) {
+    return res.status(400).json({ error: 'Please enter a valid question (2 to 1500 characters).' });
+  }
+  const cleanQuestion = question.trim();
+  const cleanSubject =
+    typeof subject === 'string' && subject.trim() ? subject.trim().slice(0, 60) : 'All';
+
+  // Build safe bounded multi-turn history if supplied
+  const safeHistory = Array.isArray(history)
+    ? history
+        .slice(-4)
+        .filter(
+          (m): m is { role: 'user' | 'assistant'; text: string } =>
+            m &&
+            (m.role === 'user' || m.role === 'assistant') &&
+            typeof m.text === 'string' &&
+            m.text.trim().length > 0,
+        )
+        .map((m) => ({
+          role: m.role,
+          text: m.text.trim().slice(0, 900),
+        }))
+    : [];
+
+  // Set SSE headers immediately so the browser never sits waiting
+  res.status(200);
+  res.setHeader('Content-Type', 'text/event-stream; charset=utf-8');
+  res.setHeader('Cache-Control', 'no-cache, no-transform');
+  res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
+  res.flushHeaders?.();
+
+  let clientClosed = false;
+  res.on('close', () => {
+    if (!res.writableEnded) {
+      clientClosed = true;
+    }
+  });
+
+  try {
+    // 1. Check server-side response cache first (only for single-turn fresh queries for highest precision)
+    if (safeHistory.length === 0) {
+      const cached = getCachedAnswer(cleanQuestion, cleanSubject);
+      if (cached) {
+        res.write(
+          formatSse('meta', {
+            ...cached.meta,
+            cacheHit: true,
+            usedEmbeddings: false,
+            retrievalMs: Date.now() - startedAt,
+          }),
+        );
+        // Stream cached answer smoothly in small fast chunks for instant ChatGPT-like feel
+        const words = cached.fullText.split(/(\s+)/);
+        const step = 6;
+        for (let i = 0; i < words.length && !clientClosed; i += step) {
+          res.write(formatSse('delta', { text: words.slice(i, i + step).join('') }));
+          await new Promise((r) => setTimeout(r, 8));
+        }
+        if (!clientClosed) {
+          res.write(
+            formatSse('done', {
+              totalMs: Date.now() - startedAt,
+              cacheHit: true,
+            }),
+          );
+          res.end();
+        }
+        return;
+      }
+    }
+
+    // 2. Hybrid semantic + lexical retrieval from preloaded Oceanous Knowledge Base
+    const ai = getAiClient();
+    const complexity = classifyComplexity(cleanQuestion);
+    const retrieval = await retrieveKnowledge(cleanQuestion, cleanSubject, ai, 5);
+    const retrievalMs = Date.now() - startedAt;
+
+    const metaPayload = {
+      retrievedSources: retrieval.chunks.map((c) => ({
+        id: c.id,
+        sourceType: c.sourceType,
+        subject: c.subject,
+        topic: c.topic,
+        title: c.title,
+        score: c.score,
+        matchMode: c.matchMode,
+      })),
+      hasRelevantContext: retrieval.hasRelevantContext,
+      usedEmbeddings: retrieval.usedEmbeddings,
+      complexity,
+      recommendedNextTopic: retrieval.recommendedNextTopic,
+      relatedQuestions: retrieval.relatedQuestions,
+      cacheHit: false,
+      retrievalMs,
+    };
+
+    if (clientClosed) return;
+    res.write(formatSse('meta', metaPayload));
+
+    // 3. Strict grounding rule: if nothing in Oceanous KB matches, do NOT hallucinate
+    if (!retrieval.hasRelevantContext && safeHistory.length === 0) {
+      const notFoundText = [
+        '## Direct Answer',
+        'This topic is **not currently available** in the Oceanous SSC CHSL knowledge base, so I cannot invent or guess an answer.',
+        '',
+        '## Simple Explanation',
+        'Oceanous AI Tutor strictly grounds answers in the official SSC CHSL syllabus, publicly available PYQ patterns, our Formula Library, Grammar Rules, Reasoning Shortcuts, Static GK Notes, and Current Affairs Database.',
+        '',
+        '## Key Points',
+        '- Try rephrasing your doubt with a specific SSC CHSL topic (e.g., *Trigonometry*, *Subject-Verb Agreement*, *Clock Angle*, *Constitutional Amendments*).',
+        '- Switch the Subject selector above to match your question.',
+        '- Use **Generate Practice** tab if you want original syllabus-based MCQs on any official topic.',
+        '',
+        '## Recommended Next Topic',
+        retrieval.recommendedNextTopic,
+      ].join('\n');
+
+      res.write(formatSse('delta', { text: notFoundText }));
+      res.write(formatSse('done', { totalMs: Date.now() - startedAt, cacheHit: false }));
+      res.end();
+      return;
+    }
+
+    // 4. Construct concise grounded context for minimal latency & maximum accuracy
+    const contextBlock = retrieval.chunks
+      .map(
+        (c, idx) =>
+          `[Source ${idx + 1} · ${c.sourceType} · ${c.subject} — ${c.topic}]\nTitle: ${c.title}\n${c.content}`,
+      )
+      .join('\n\n');
+
+    const historyBlock =
+      safeHistory.length > 0
+        ? `\nRecent conversation context:\n${safeHistory
+            .map((m) => `${m.role === 'user' ? 'Student' : 'Tutor'}: ${m.text}`)
+            .join('\n')}\n`
+        : '';
+
+    const systemInstruction = [
+      'You are Oceanous AI Tutor, a fast, calm, student-friendly SSC CHSL Tier-1 mentor.',
+      'CRITICAL GROUNDING RULES:',
+      '1. Answer ONLY using facts, formulas, grammar rules, shortcuts, and PYQ mechanics present in the RETRIEVED OCEANOUS KNOWLEDGE BASE below (plus elementary arithmetic when solving a math problem using a retrieved formula).',
+      '2. NEVER hallucinate, invent statistics, fabricate dates, or claim leaked/actual upcoming SSC CHSL exam papers.',
+      '3. If the retrieved knowledge base does not contain the specific fact requested, clearly state: "That specific detail is not available in the current Oceanous knowledge base."',
+      '4. Keep explanations crisp, clear, and scannable so students revise quickly.',
+      '5. Always use clean Markdown with these exact headings (skip Shortcut / Trick only if truly not applicable):',
+      '## Direct Answer',
+      '## Simple Explanation',
+      '## Shortcut / Trick',
+      '## Key Points',
+      '## Related Practice Questions',
+      '## Recommended Next Topic',
+      '6. Format equations clearly using plain symbols (x², √, θ, π, ⇒) or inline `$...$` / `$$...$$` math.',
+    ].join('\n');
+
+    const userPrompt = [
+      `Subject filter: ${cleanSubject}`,
+      historyBlock,
+      'RETRIEVED OCEANOUS KNOWLEDGE BASE:',
+      contextBlock || '(No direct chunk matched — check conversation context carefully.)',
+      '',
+      `RELATED PRACTICE QUESTIONS AVAILABLE:`,
+      retrieval.relatedQuestions.length > 0
+        ? retrieval.relatedQuestions
+            .map((rq, idx) => `${idx + 1}. [${rq.subject} · ${rq.topic}] ${rq.question}`)
+            .join('\n')
+        : 'None directly matched.',
+      '',
+      `Suggested Next Topic from Syllabus: ${retrieval.recommendedNextTopic}`,
+      '',
+      `Student Question: ${cleanQuestion}`,
+    ].join('\n');
+
+    // 5. Stream directly from Gemini Helium with minimal/low thinking for ChatGPT-like speed
+    const stream = await ai.interactions.create({
+      model: 'gemini-helium',
+      system_instruction: systemInstruction,
+      input: userPrompt,
+      stream: true,
+      store: false,
+      generation_config: {
+        thinking_level: complexity === 'complex' ? 'low' : 'minimal',
+      },
+    });
+
+    let fullText = '';
+    for await (const event of stream) {
+      if (clientClosed) break;
+      if (event.event_type === 'step.delta' && event.delta.type === 'text' && event.delta.text) {
+        fullText += event.delta.text;
+        res.write(formatSse('delta', { text: event.delta.text }));
+      }
+    }
+
+    if (!clientClosed) {
+      if (fullText.trim().length > 0 && safeHistory.length === 0) {
+        setCachedAnswer(cleanQuestion, cleanSubject, {
+          fullText,
+          meta: {
+            retrievedSources: metaPayload.retrievedSources,
+            hasRelevantContext: metaPayload.hasRelevantContext,
+            complexity: metaPayload.complexity,
+            recommendedNextTopic: metaPayload.recommendedNextTopic,
+            relatedQuestions: metaPayload.relatedQuestions,
+          },
+        });
+      }
+      res.write(
+        formatSse('done', {
+          totalMs: Date.now() - startedAt,
+          cacheHit: false,
+        }),
+      );
+      res.end();
+    }
+  } catch (err) {
+    console.error('AI Tutor Stream error:', err);
+    if (!clientClosed) {
+      const msg = err instanceof Error ? err.message : 'Unable to stream response from AI Tutor.';
+      res.write(formatSse('error', { error: msg }));
+      res.end();
+    }
+  }
+});
+
+// 1. AI Tutor Endpoint (structured JSON for inline Subject/PYQ explanations)
 app.post('/api/ai/tutor', async (req, res) => {
   try {
     const { question, subject } = req.body ?? {};
@@ -359,14 +651,27 @@ async function startServer() {
     app.use(vite.middlewares);
   } else {
     const distPath = path.resolve(__dirname, 'dist');
-    app.use(express.static(distPath));
+    app.use(
+      express.static(distPath, {
+        maxAge: '7d',
+        setHeaders: (res, filePath) => {
+          if (filePath.includes(`${path.sep}assets${path.sep}`)) {
+            res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+          }
+        },
+      }),
+    );
     app.get('*', (_req, res) => {
       res.sendFile(path.join(distPath, 'index.html'));
     });
   }
 
   app.listen(PORT, '0.0.0.0', () => {
-    console.log(`CHSL 2026 Last Mission server listening on port ${PORT}`);
+    console.log(`Oceanous AI Tutor server listening on port ${PORT}`);
+    // Warm up semantic embeddings asynchronously without blocking startup
+    if (process.env.GEMINI_API_KEY) {
+      void warmupKnowledgeEmbeddings(getAiClient());
+    }
   });
 }
 
