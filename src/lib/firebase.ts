@@ -240,7 +240,7 @@ export async function signUpWithEmail(
   password: string,
 ): Promise<User> {
   const result = await createUserWithEmailAndPassword(auth, email.trim(), password);
-  const cleanName = name.trim().slice(0, 80) || 'Oceanous Scholar';
+  const cleanName = name.trim().slice(0, 80) || 'Sonarahh';
   await updateProfile(result.user, { displayName: cleanName });
   await sendEmailVerification(result.user);
   return result.user;
@@ -279,7 +279,7 @@ export async function ensureUserProfile(user: User): Promise<UserProfileRecord> 
     }
     const defaultProfile = {
       userId: uid,
-      displayName: (user.displayName || 'Oceanous Scholar').trim().slice(0, 80) || 'Oceanous Scholar',
+      displayName: (user.displayName || 'Sonarahh').trim().slice(0, 80) || 'Sonarahh',
       examDate: '2026-07-15',
       dailyTargetQuestions: 60,
       dailyTargetMinutes: 180,
@@ -678,7 +678,7 @@ export async function syncLeaderboardEntry(
   try {
     const clean = {
       userId: uid,
-      displayName: (entry.displayName || 'Oceanous Scholar').trim().slice(0, 80) || 'Oceanous Scholar',
+      displayName: (entry.displayName || 'Sonarahh').trim().slice(0, 80) || 'Sonarahh',
       xp: Math.max(0, Math.min(1000000, Math.round(entry.xp))),
       accuracy: Math.max(0, Math.min(100, Number(entry.accuracy.toFixed(1)))),
       solvedCount: Math.max(0, Math.min(100000, Math.round(entry.solvedCount))),

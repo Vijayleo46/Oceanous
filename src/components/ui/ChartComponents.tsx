@@ -14,18 +14,21 @@ export function AccuracyTrajectoryChart({ points }: { points: AccuracyChartPoint
           <span className="text-[11px] font-mono text-[var(--text-secondary)] tabular-nums">
             {pt.accuracy}%
           </span>
-          <div className="w-full max-w-[36px] bg-[#ECE6DA] dark:bg-white/10 rounded-t-lg h-24 flex items-end overflow-hidden">
+          <div className="w-full max-w-[36px] bg-[var(--progress-track)] rounded-t-xl h-24 flex items-end overflow-hidden">
             <motion.div
               initial={{ height: 0 }}
               animate={{ height: `${Math.max(8, pt.accuracy)}%` }}
-              transition={{ duration: 0.55, delay: i * 0.04, ease: [0.16, 1, 0.3, 1] }}
-              className="w-full rounded-t-lg"
+              transition={{ duration: 0.65, delay: i * 0.04, ease: [0.22, 1, 0.36, 1] }}
+              className="w-full rounded-t-xl"
               style={{
-                backgroundColor: pt.accuracy >= 70 ? '#1E8E5A' : '#C8A96A',
+                background:
+                  pt.accuracy >= 70
+                    ? 'linear-gradient(180deg, #D9C08A 0%, #C6A769 100%)'
+                    : 'linear-gradient(180deg, #E7D8B5 0%, #D9C08A 100%)',
               }}
             />
           </div>
-          <span className="text-[11px] font-mono text-[var(--text-muted)]">{pt.label}</span>
+          <span className="text-[11px] font-mono text-[var(--text-caption)]">{pt.label}</span>
         </div>
       ))}
     </div>
@@ -44,22 +47,26 @@ export function DailyStudyBarChart({
         const pct = Math.round((d.minutes / maxMin) * 100);
         return (
           <div key={d.label} className="flex flex-col items-center gap-1.5 h-full justify-end">
-            <span className="text-[10px] font-mono text-[var(--text-muted)] tabular-nums">
+            <span className="text-[10px] font-mono text-[var(--text-caption)] tabular-nums">
               {d.minutes}m
             </span>
-            <div className="w-full max-w-[28px] bg-[#ECE6DA] dark:bg-white/10 rounded-t-md h-20 flex items-end overflow-hidden">
+            <div className="w-full max-w-[28px] bg-[var(--progress-track)] rounded-t-lg h-20 flex items-end overflow-hidden">
               <motion.div
                 initial={{ height: 0 }}
                 animate={{ height: `${Math.max(d.minutes > 0 ? 12 : 4, pct)}%` }}
-                transition={{ duration: 0.5, delay: i * 0.04 }}
-                className="w-full rounded-t-md"
+                transition={{ duration: 0.6, delay: i * 0.04, ease: [0.22, 1, 0.36, 1] }}
+                className="w-full rounded-t-lg"
                 style={{
-                  backgroundColor:
-                    d.minutes >= 60 ? '#1E8E5A' : d.minutes > 0 ? '#C8A96A' : 'transparent',
+                  background:
+                    d.minutes >= 60
+                      ? 'linear-gradient(180deg, #C6A769 0%, #B8924E 100%)'
+                      : d.minutes > 0
+                        ? 'linear-gradient(180deg, #E7D8B5 0%, #D9C08A 100%)'
+                        : 'transparent',
                 }}
               />
             </div>
-            <span className="text-[10px] font-mono text-[var(--text-muted)]">{d.label}</span>
+            <span className="text-[10px] font-mono text-[var(--text-caption)]">{d.label}</span>
           </div>
         );
       })}
@@ -77,26 +84,26 @@ export function SubjectMasteryBars({
       {rows.map((row) => (
         <div key={row.subject} className="space-y-1.5">
           <div className="flex items-center justify-between text-xs">
-            <span className="font-medium">{row.subject}</span>
+            <span className="font-medium text-[var(--text-primary)]">{row.subject}</span>
             <span className="font-mono text-[var(--text-secondary)] tabular-nums">
               {row.accuracy === null ? '—' : `${row.accuracy.toFixed(0)}%`}
             </span>
           </div>
-          <div className="w-full h-1.5 bg-[#ECE6DA] dark:bg-white/10 rounded-full overflow-hidden">
+          <div className="w-full h-1.5 ocean-progress-track">
             <motion.div
               initial={{ width: 0 }}
               animate={{ width: `${row.accuracy ?? 0}%` }}
-              transition={{ duration: 0.6, ease: [0.16, 1, 0.3, 1] }}
-              className="h-full"
+              transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+              className="h-full rounded-full"
               style={{
-                backgroundColor:
+                background:
                   row.accuracy === null
                     ? 'transparent'
                     : row.accuracy >= 75
-                      ? '#1E8E5A'
+                      ? 'linear-gradient(90deg, #E7D8B5 0%, #D9C08A 48%, #C6A769 100%)'
                       : row.accuracy >= 50
-                        ? '#C8A96A'
-                        : '#D64545',
+                        ? 'linear-gradient(90deg, #EFE5CE 0%, #D9C08A 100%)'
+                        : '#B34D4D',
               }}
             />
           </div>

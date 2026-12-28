@@ -45,18 +45,18 @@ export function SettingsPage({ profile, onUpdateSettings }: SettingsPageProps) {
         <div>
           <h2 className="text-lg font-semibold">Appearance Theme</h2>
           <p className="text-xs text-[var(--text-secondary)]">
-            Primary Premium White Edition (#FAF9F6) with optional Obsidian Dark study mode.
+            Primary Luxury White Edition (#FCFBF8) with optional Obsidian Dark study mode.
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-3">
           <button
             type="button"
             onClick={() => applySetting({ theme: 'light' })}
-            className={`px-4 py-2 text-xs font-medium rounded-[14px] ${
+            className={`px-4 py-2 text-xs font-medium rounded-full ${
               theme === 'light' ? 'ocean-btn-gold-active' : 'ocean-btn-outline'
             }`}
           >
-            Premium White (#FAF9F6)
+            Luxury White (#FCFBF8)
           </button>
           <button
             type="button"
@@ -134,7 +134,7 @@ export function SettingsPage({ profile, onUpdateSettings }: SettingsPageProps) {
             type="checkbox"
             checked={notificationsEnabled}
             onChange={(e) => applySetting({ notificationsEnabled: e.target.checked })}
-            className="w-4 h-4 accent-[#C8A96A]"
+            className="w-4 h-4 accent-[#C6A769]"
           />
         </label>
 
@@ -149,7 +149,7 @@ export function SettingsPage({ profile, onUpdateSettings }: SettingsPageProps) {
             type="checkbox"
             checked={reducedMotion}
             onChange={(e) => applySetting({ reducedMotion: e.target.checked })}
-            className="w-4 h-4 accent-[#C8A96A]"
+            className="w-4 h-4 accent-[#C6A769]"
           />
         </label>
 
@@ -164,7 +164,7 @@ export function SettingsPage({ profile, onUpdateSettings }: SettingsPageProps) {
             type="checkbox"
             checked={highContrast}
             onChange={(e) => applySetting({ highContrast: e.target.checked })}
-            className="w-4 h-4 accent-[#C8A96A]"
+            className="w-4 h-4 accent-[#C6A769]"
           />
         </label>
       </section>

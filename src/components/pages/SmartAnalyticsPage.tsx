@@ -292,7 +292,7 @@ export function SmartAnalyticsPage({
             onClick={handleRecommendSimilar}
             className="px-3.5 py-2 text-xs font-medium rounded-lg ocean-btn-outline inline-flex items-center gap-1.5 whitespace-nowrap disabled:opacity-50"
           >
-            <Bot className="w-3.5 h-3.5 text-[#C8A96A]" />
+            <Bot className="w-3.5 h-3.5 text-[#C6A769]" strokeWidth={1.35} />
             {loadingSim ? 'Matching...' : 'Recommend Similar Qs'}
           </button>
           <button
@@ -349,22 +349,22 @@ export function SmartAnalyticsPage({
             </div>
             <div className="flex items-center gap-1.5 text-[11px] text-[var(--text-muted)]">
               <span>Less</span>
-              <span className="w-3 h-3 rounded-sm bg-[#ECE6DA] dark:bg-white/10" />
-              <span className="w-3 h-3 rounded-sm bg-[#C8A96A]/30" />
-              <span className="w-3 h-3 rounded-sm bg-[#C8A96A]/60" />
-              <span className="w-3 h-3 rounded-sm bg-[#C8A96A]" />
-              <span className="w-3 h-3 rounded-sm bg-[#1E8E5A]" />
+              <span className="w-3 h-3 rounded-sm bg-[var(--progress-track)]" />
+              <span className="w-3 h-3 rounded-sm bg-[#E7D8B5]/65" />
+              <span className="w-3 h-3 rounded-sm bg-[#D9C08A]/80" />
+              <span className="w-3 h-3 rounded-sm bg-[#C6A769]" />
+              <span className="w-3 h-3 rounded-sm bg-[#B8924E]" />
               <span>More</span>
             </div>
           </div>
 
           <div className="grid grid-cols-12 gap-1.5 pt-2">
             {heatmapDays.map((day) => {
-              let bg = 'bg-[#ECE6DA] dark:bg-white/10';
-              if (day.level === 1) bg = 'bg-[#C8A96A]/30';
-              else if (day.level === 2) bg = 'bg-[#C8A96A]/60';
-              else if (day.level === 3) bg = 'bg-[#C8A96A]';
-              else if (day.level === 4) bg = 'bg-[#1E8E5A]';
+              let bg = 'bg-[var(--progress-track)]';
+              if (day.level === 1) bg = 'bg-[#E7D8B5]/65';
+              else if (day.level === 2) bg = 'bg-[#D9C08A]/80';
+              else if (day.level === 3) bg = 'bg-[#C6A769]';
+              else if (day.level === 4) bg = 'bg-[#B8924E]';
               return (
                 <div
                   key={day.dateKey}
@@ -386,9 +386,9 @@ export function SmartAnalyticsPage({
                   {solvedCount} / {dailyTargetQuestions}
                 </span>
               </div>
-              <div className="w-full h-1.5 bg-[#ECE6DA] dark:bg-white/10 rounded-full overflow-hidden">
+              <div className="w-full h-1.5 ocean-progress-track">
                 <div
-                  className="h-full bg-[var(--accent-gold)]"
+                  className="h-full ocean-progress-fill"
                   style={{ width: `${Math.min(100, (solvedCount / Math.max(1, dailyTargetQuestions)) * 100)}%` }}
                 />
               </div>
@@ -401,9 +401,9 @@ export function SmartAnalyticsPage({
                   {todayMinutes} / {dailyTargetMinutes}m
                 </span>
               </div>
-              <div className="w-full h-1.5 bg-[#ECE6DA] dark:bg-white/10 rounded-full overflow-hidden">
+              <div className="w-full h-1.5 ocean-progress-track">
                 <div
-                  className="h-full bg-[#1E8E5A]"
+                  className="h-full ocean-progress-fill"
                   style={{ width: `${Math.min(100, (todayMinutes / Math.max(1, dailyTargetMinutes)) * 100)}%` }}
                 />
               </div>

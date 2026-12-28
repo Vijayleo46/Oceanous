@@ -69,6 +69,7 @@ export function PyqLibraryPage({
   const [questionSeconds, setQuestionSeconds] = useState(0);
   const [showRecap, setShowRecap] = useState(false);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<string, number>>({});
+  const [timeTakenMap, setTimeTakenMap] = useState<Record<string, number>>({});
   const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const combinedBank = useMemo(() => [...extraQuestions, ...PYQ_BANK], [extraQuestions]);
@@ -163,6 +164,10 @@ export function PyqLibraryPage({
 
   const handleSelectOption = async (question: PyqQuestion, idx: number) => {
     setSelectedAnswers((prev) => ({ ...prev, [question.id]: idx }));
+    setTimeTakenMap((prev) => ({
+      ...prev,
+      [question.id]: prev[question.id] ?? Math.max(1, questionSeconds),
+    }));
     setExpandedId(question.id);
     await onAttemptQuestion(question, idx);
   };
@@ -216,7 +221,7 @@ export function PyqLibraryPage({
             onClick={() => setShowRecap((v) => !v)}
             className="px-3.5 py-2 text-xs rounded-lg ocean-btn-outline inline-flex items-center gap-1.5 whitespace-nowrap"
           >
-            <BookOpen className="w-3.5 h-3.5 text-[#C8A96A]" strokeWidth={1.5} />
+            <BookOpen className="w-3.5 h-3.5 text-[#C6A769]" strokeWidth={1.35} />
             {showRecap ? 'Hide Formula Sheet' : 'Formula & Grammar Recap'}
           </button>
           <div className="flex items-center p-1 ocean-glass rounded-lg">
@@ -412,9 +417,9 @@ export function PyqLibraryPage({
                     </span>
                   </div>
                 </div>
-                <div className="w-full h-1.5 bg-[#ECE6DA] dark:bg-white/10 rounded-full overflow-hidden">
+                <div className="w-full h-1.5 ocean-progress-track">
                   <div
-                    className="h-full bg-[var(--accent-gold)] transition-all duration-300"
+                    className="h-full ocean-progress-fill"
                     style={{ width: `${progressPct}%` }}
                   />
                 </div>
@@ -454,7 +459,7 @@ export function PyqLibraryPage({
                       onClick={() => onAskAiTutor(q.question, q.subject)}
                       className="px-3 py-1.5 text-xs rounded-lg ocean-btn-outline inline-flex items-center gap-1.5"
                     >
-                      <Sparkles className="w-3.5 h-3.5 text-[#C8A96A]" strokeWidth={1.5} />
+                      <Sparkles className="w-3.5 h-3.5 text-[#C6A769]" strokeWidth={1.35} />
                       Ask AI
                     </button>
                   </div>
@@ -547,7 +552,14 @@ export function PyqLibraryPage({
                   <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[var(--border-hairline)] pb-4">
                     <div>
                       <div className="text-xs font-mono text-[var(--accent-gold-text)]">
-                        After-Answer Concept Breakdown
+                        Instant Result ·{' '}
+                        {activeHasAnswered
+                          ? activeSelected === q.correctIndex
+                            ? 'Correct (+2.0 marks)'
+                            : 'Incorrect (−0.5 marks)'
+                          : 'Concept Preview'}{' '}
+                        · Time Taken: {timeTakenMap[q.id] ?? questionSeconds}s (Target{' '}
+                        {meta.timeRequiredSeconds}s)
                       </div>
                       <div className="text-base font-semibold text-[#1E8E5A] mt-1">
                         Correct Answer: {String.fromCharCode(65 + q.correctIndex)}.{' '}

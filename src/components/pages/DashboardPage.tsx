@@ -311,14 +311,20 @@ export function DashboardPage({
       {/* Header */}
       <section className="dash-reveal flex flex-col lg:flex-row lg:items-end justify-between gap-6 pb-8 border-b border-[var(--border-hairline)]">
         <div className="space-y-2 max-w-2xl">
-          <p className="text-xs font-mono text-[var(--accent-gold-text)]">
-            OCEANOUS · Performance Dashboard
-          </p>
+          <div className="flex flex-wrap items-baseline gap-x-2">
+            <span className="font-display text-xl sm:text-2xl font-bold tracking-tight text-[var(--accent-gold-text)]">
+              {profile.displayName}
+            </span>
+            <span className="text-xs font-mono text-[var(--text-secondary)]">
+              · Performance Dashboard
+            </span>
+          </div>
           <h1 className="text-3xl sm:text-4xl font-semibold tracking-tight">
             Prepare Smarter. Perform Better.
           </h1>
           <p className="text-sm text-[var(--text-secondary)] leading-relaxed">
-            Track Accuracy, Speed, Revision Progress, Today&apos;s Goal, Study Streak, and Weak vs. Strong Topics.
+            Track Study Hours, Accuracy, Speed, Daily Progress, Revision Completion, Today&apos;s
+            Goal, and Weak vs. Strong Areas.
           </p>
         </div>
 
@@ -328,7 +334,7 @@ export function DashboardPage({
             onClick={() => onNavigate('revision')}
             className="px-4 py-2 text-xs rounded-lg ocean-btn-outline whitespace-nowrap"
           >
-            Revision Mode
+            Smart Revision
           </button>
           <button
             type="button"
@@ -371,7 +377,7 @@ export function DashboardPage({
 
         <div className="ocean-glass rounded-[22px] p-6 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-            <span>Revision Progress</span>
+            <span>Revision Completion</span>
             <span className="font-mono tabular-nums">
               {stats.solvedCount}/{PYQ_BANK.length}
             </span>
@@ -379,31 +385,31 @@ export function DashboardPage({
           <div className="text-3xl font-semibold text-[var(--accent-gold-text)]">
             <AnimatedCounter value={stats.revisionPct} suffix="%" />
           </div>
-          <div className="w-full h-1.5 bg-[#ECE6DA] dark:bg-white/10 rounded-full overflow-hidden">
+          <div className="w-full h-1.5 ocean-progress-track">
             <div
-              className="h-full bg-[var(--accent-gold)] transition-all duration-500"
+              className="h-full ocean-progress-fill"
               style={{ width: `${stats.revisionPct}%` }}
             />
           </div>
         </div>
 
-        <div className="ocean-glass rounded-[22px] p-6 flex flex-col justify-between gap-3">
+        <div className="ocean-glass rounded-[24px] p-6 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-            <span>Today&apos;s Goal</span>
+            <span>Today&apos;s Goal · Daily Progress</span>
             <button
               type="button"
               onClick={() => setEditingTargets((v) => !v)}
-              className="text-xs text-[var(--accent-gold-text)] underline underline-offset-4 whitespace-nowrap"
+              className="text-xs text-[var(--accent-gold-text)] hover:text-[var(--accent-gold-hover)] transition-colors duration-400 whitespace-nowrap"
             >
-              {editingTargets ? 'Cancel' : 'Edit Goal'}
+              {editingTargets ? 'Cancel' : 'Edit'}
             </button>
           </div>
           <div className="text-3xl font-semibold">
             <AnimatedCounter value={dailyGoalPct} suffix="%" />
           </div>
-          <div className="w-full h-1.5 bg-[#ECE6DA] dark:bg-white/10 rounded-full overflow-hidden">
+          <div className="w-full h-1.5 ocean-progress-track">
             <div
-              className="h-full bg-[#1E8E5A] transition-all duration-500"
+              className="h-full ocean-progress-fill"
               style={{ width: `${dailyGoalPct}%` }}
             />
           </div>
@@ -411,11 +417,15 @@ export function DashboardPage({
 
         <div className="ocean-glass rounded-[22px] p-6 flex flex-col justify-between gap-3">
           <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
-            <span>Study Streak</span>
-            <span className="font-mono tabular-nums">{stats.totalStudyMinutes}m total</span>
+            <span>Study Hours</span>
+            <span className="font-mono tabular-nums">{stats.streakDays}d streak</span>
           </div>
           <div className="text-3xl font-semibold text-[var(--accent-gold-text)]">
-            <AnimatedCounter value={stats.streakDays} suffix=" days" />
+            <AnimatedCounter
+              value={Number((stats.totalStudyMinutes / 60).toFixed(1))}
+              decimals={1}
+              suffix=" hrs"
+            />
           </div>
           <p className="text-xs text-[var(--text-muted)]">
             Today: {stats.todayMinutes} / {profile.dailyTargetMinutes} min
@@ -522,12 +532,12 @@ export function DashboardPage({
         {/* Weak & Strong Topics + Study Timer */}
         <div className="lg:col-span-5 space-y-6">
           <div className="ocean-glass rounded-[22px] p-6 sm:p-7 space-y-4">
-            <h2 className="text-base font-semibold">Weak Topics vs. Strong Topics</h2>
+            <h2 className="text-base font-semibold">Weak Areas vs. Strong Areas</h2>
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
               <div className="space-y-2">
-                <div className="font-medium text-[#D64545]">Weak Topics (&lt; 70%)</div>
+                <div className="font-medium text-[#D64545]">Weak Areas (&lt; 70%)</div>
                 {stats.weakTopics.length === 0 ? (
-                  <p className="text-[var(--text-muted)]">No weak topics detected yet.</p>
+                  <p className="text-[var(--text-muted)]">No weak areas detected yet.</p>
                 ) : (
                   stats.weakTopics.map((t, i) => (
                     <div key={i} className="flex items-center justify-between py-1 border-b border-[var(--border-hairline)] gap-2">
@@ -550,7 +560,7 @@ export function DashboardPage({
               </div>
 
               <div className="space-y-2">
-                <div className="font-medium text-[#1E8E5A]">Strong Topics (&ge; 70%)</div>
+                <div className="font-medium text-[#1E8E5A]">Strong Areas (&ge; 70%)</div>
                 {stats.strongTopics.length === 0 ? (
                   <p className="text-[var(--text-muted)]">Solve PYQs to highlight strengths.</p>
                 ) : (
@@ -647,7 +657,7 @@ export function DashboardPage({
         <div className="lg:col-span-4 ocean-glass rounded-[22px] p-6 flex items-center justify-around gap-4">
           <ProgressRing
             value={stats.revisionPct}
-            color="#C8A96A"
+            color="#C6A769"
             label={`${stats.revisionPct}%`}
             sublabel="Revision"
           />

@@ -18,26 +18,26 @@ export function OceanousLoader({ onDone }: { onDone: () => void }) {
       initial={{ opacity: 1 }}
       exit={{ opacity: 0 }}
       transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-      className="fixed inset-0 z-50 bg-[#FAF9F6] dark:bg-[#0E0D0B] flex flex-col items-center justify-center px-6"
+      className="fixed inset-0 z-50 bg-[#FCFBF8] dark:bg-[#0E0D0B] flex flex-col items-center justify-center px-6"
     >
       <motion.div
         initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.45, ease: [0.16, 1, 0.3, 1] }}
+        transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
         className="text-center space-y-3"
       >
-        <div className="font-display text-3xl sm:text-5xl font-semibold tracking-[0.2em] text-[#111111] dark:text-[#FAF9F6]">
+        <div className="font-display text-3xl sm:text-5xl font-semibold tracking-[0.22em] text-[#111111] dark:text-[#FCFBF8]">
           OCEANOUS
         </div>
-        <div className="text-xs sm:text-sm tracking-wide text-[#8F7239] dark:text-[#E8D8B5]">
+        <div className="text-xs sm:text-sm tracking-[0.08em] text-[#9E7E43] dark:text-[#D9C08A]">
           Prepare Smarter. Perform Better.
         </div>
-        <div className="w-44 h-px mx-auto bg-[#ECE6DA] dark:bg-white/15 overflow-hidden mt-4">
+        <div className="w-44 h-px mx-auto bg-[#ECE5D8] dark:bg-white/15 overflow-hidden mt-4">
           <motion.div
             initial={{ x: '-100%' }}
             animate={{ x: '100%' }}
             transition={{ duration: 0.65, ease: 'easeInOut' }}
-            className="w-full h-full bg-[#C8A96A]"
+            className="w-full h-full ocean-progress-fill"
           />
         </div>
       </motion.div>
@@ -114,7 +114,7 @@ export function TiltGlassCard({ children, className = '', onClick }: TiltGlassCa
     if (!rect) return;
     const px = (e.clientX - rect.left) / rect.width - 0.5;
     const py = (e.clientY - rect.top) / rect.height - 0.5;
-    setTilt({ rx: -py * 4.5, ry: px * 4.5 });
+    setTilt({ rx: -py * 2.6, ry: px * 2.6 });
   };
 
   const handleLeave = () => setTilt({ rx: 0, ry: 0 });
@@ -126,10 +126,11 @@ export function TiltGlassCard({ children, className = '', onClick }: TiltGlassCa
       onMouseLeave={handleLeave}
       onClick={onClick}
       style={{
-        transform: `perspective(1000px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
-        transition: 'transform 200ms cubic-bezier(0.16, 1, 0.3, 1)',
+        transform: `perspective(1200px) rotateX(${tilt.rx}deg) rotateY(${tilt.ry}deg)`,
+        transition:
+          'transform 400ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 400ms cubic-bezier(0.22, 1, 0.36, 1), border-color 400ms cubic-bezier(0.22, 1, 0.36, 1)',
       }}
-      className={`ocean-glass rounded-[22px] hover:border-[var(--accent-gold)] ${className}`}
+      className={`group ocean-glass rounded-[24px] hover:border-[var(--accent-gold)] ${className}`}
     >
       {children}
     </div>
@@ -180,8 +181,8 @@ export function ParticleField() {
         ctx.beginPath();
         ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
         ctx.fillStyle = p.gold
-          ? `rgba(200, 169, 106, ${p.alpha})`
-          : `rgba(17, 17, 17, ${p.alpha * 0.22})`;
+          ? `rgba(198, 167, 105, ${p.alpha})`
+          : `rgba(17, 17, 17, ${p.alpha * 0.16})`;
         ctx.fill();
       }
       animId = window.requestAnimationFrame(tick);

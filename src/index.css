@@ -7,49 +7,86 @@
     --font-sans: 'Plus Jakarta Sans', system-ui, sans-serif;
     --font-mono: 'JetBrains Mono', ui-monospace, monospace;
 
-    /* OCEANOUS DESIGN SYSTEM — PREMIUM WHITE EDITION (Primary) */
-    --bg-canvas: #FAF9F6;
+    /* OCEANOUS — LUXURY WHITE & CHAMPAGNE GOLD DESIGN SYSTEM */
+    --bg-canvas: #FCFBF8;
     --bg-surface: #FFFFFF;
-    --bg-card: #FFFDF8;
-    --bg-surface-elevated: #FFFDF8;
+    --bg-section: #F8F6F2;
+    --bg-card: #FFFEFC;
+    --bg-surface-elevated: #FFFFFF;
     --bg-input: #FFFFFF;
+
+    /* Text Hierarchy */
     --text-primary: #111111;
-    --text-secondary: #666666;
-    --text-muted: #888888;
-    --border-hairline: #ECE6DA;
-    --border-strong: #E8D8B5;
-    --accent-gold: #C8A96A;
-    --accent-gold-light: #E8D8B5;
-    --accent-gold-soft: rgba(200, 169, 106, 0.11);
-    --accent-gold-text: #8F7239;
-    --status-success: #1E8E5A;
-    --status-warning: #D89B2B;
-    --status-danger: #D64545;
-    --shadow-luxury: 0 12px 36px -14px rgba(17, 17, 17, 0.06), 0 2px 10px -2px rgba(200, 169, 106, 0.09);
-    --shadow-luxury-hover: 0 22px 50px -16px rgba(17, 17, 17, 0.09), 0 6px 20px -4px rgba(200, 169, 106, 0.18);
+    --text-secondary: #4F4F4F;
+    --text-muted: #7C7C7C;
+    --text-caption: #9B9B9B;
+
+    /* Soft Hairline Borders */
+    --border-hairline: #ECE5D8;
+    --border-strong: #E7D8B5;
+
+    /* Champagne Gold Accent System (highlights only) */
+    --accent-gold: #C6A769;
+    --accent-gold-champagne: #D9C08A;
+    --accent-gold-light: #E7D8B5;
+    --accent-gold-hover: #B8924E;
+    --accent-gold-soft: rgba(198, 167, 105, 0.09);
+    --accent-gold-text: #9E7E43;
+
+    /* Calm Editorial Semantics */
+    --status-success: #2F6F55;
+    --status-warning: #B8924E;
+    --status-danger: #B34D4D;
+
+    /* Soft Floating Shadows (museum-quality floating paper) */
+    --shadow-luxury: 0 15px 60px rgba(0, 0, 0, 0.06), 0 2px 10px rgba(0, 0, 0, 0.018);
+    --shadow-luxury-hover: 0 24px 72px rgba(0, 0, 0, 0.08), 0 8px 28px rgba(198, 167, 105, 0.12);
+    --shadow-countdown: 0 14px 44px rgba(0, 0, 0, 0.055), 0 2px 8px rgba(0, 0, 0, 0.015);
+    --shadow-navbar: 0 8px 32px rgba(0, 0, 0, 0.035);
+
+    /* Champagne Gradients */
+    --gradient-champagne: linear-gradient(90deg, #E7D8B5 0%, #D9C08A 50%, #C6A769 100%);
+    --gradient-champagne-btn: linear-gradient(135deg, #D9C08A 0%, #C6A769 100%);
+    --progress-track: #F2ECE1;
+
+    /* Luxury Easing */
+    --ease-luxury: cubic-bezier(0.22, 1, 0.36, 1);
   }
 
   html.dark {
     /* Optional Secondary Obsidian Theme */
     --bg-canvas: #0E0D0B;
-    --bg-surface: #171512;
-    --bg-card: #1B1915;
-    --bg-surface-elevated: #221F1A;
-    --bg-input: #171512;
-    --text-primary: #FAF9F6;
-    --text-secondary: #B8B2A6;
-    --text-muted: #888276;
-    --border-hairline: rgba(232, 216, 181, 0.14);
-    --border-strong: rgba(200, 169, 106, 0.34);
-    --accent-gold: #C8A96A;
-    --accent-gold-light: #E8D8B5;
-    --accent-gold-soft: rgba(200, 169, 106, 0.14);
-    --accent-gold-text: #E8D8B5;
-    --status-success: #28A96E;
-    --status-warning: #E5AA3B;
-    --status-danger: #E35D5D;
-    --shadow-luxury: 0 14px 40px -14px rgba(0, 0, 0, 0.45);
-    --shadow-luxury-hover: 0 22px 50px -16px rgba(0, 0, 0, 0.6);
+    --bg-surface: #151411;
+    --bg-section: #12110E;
+    --bg-card: #191713;
+    --bg-surface-elevated: #1F1C17;
+    --bg-input: #151411;
+
+    --text-primary: #FCFBF8;
+    --text-secondary: #C8C1B4;
+    --text-muted: #9B9486;
+    --text-caption: #7D766A;
+
+    --border-hairline: rgba(231, 216, 181, 0.12);
+    --border-strong: rgba(217, 192, 138, 0.32);
+
+    --accent-gold: #C6A769;
+    --accent-gold-champagne: #D9C08A;
+    --accent-gold-light: #E7D8B5;
+    --accent-gold-hover: #B8924E;
+    --accent-gold-soft: rgba(198, 167, 105, 0.14);
+    --accent-gold-text: #D9C08A;
+
+    --status-success: #4E9B79;
+    --status-warning: #D9C08A;
+    --status-danger: #D96B6B;
+
+    --shadow-luxury: 0 18px 60px rgba(0, 0, 0, 0.45);
+    --shadow-luxury-hover: 0 26px 76px rgba(0, 0, 0, 0.62), 0 6px 24px rgba(198, 167, 105, 0.08);
+    --shadow-countdown: 0 14px 44px rgba(0, 0, 0, 0.4);
+    --shadow-navbar: 0 8px 32px rgba(0, 0, 0, 0.35);
+
+    --progress-track: rgba(231, 216, 181, 0.12);
   }
 
   html {
@@ -57,6 +94,8 @@
     scroll-behavior: smooth;
     background-color: var(--bg-canvas);
     color: var(--text-primary);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
   }
 
   body {
@@ -76,18 +115,18 @@
   }
 
   html.high-contrast {
-    --border-hairline: #C8A96A;
+    --border-hairline: #C6A769;
     --text-secondary: #222222;
   }
   html.dark.high-contrast {
-    --border-hairline: rgba(200, 169, 106, 0.45);
-    --text-secondary: #EFECE6;
+    --border-hairline: rgba(198, 167, 105, 0.48);
+    --text-secondary: #F4F0E8;
   }
 
   h1, h2, .font-display, .font-editorial {
     font-family: var(--font-display);
     text-wrap: balance;
-    letter-spacing: -0.015em;
+    letter-spacing: -0.018em;
   }
 
   h3, h4 {
@@ -105,85 +144,215 @@
   color: var(--text-primary);
 }
 
-/* Luxury Floating White Card (#FFFDF8 / #FFFFFF, Gold/Stone Border, Soft Elevation) */
+/* Luxury Floating Paper Card (#FFFEFC, 1px #ECE5D8, 24px, Soft Floating Shadow) */
 .ocean-glass {
   background-color: var(--bg-card);
   border: 1px solid var(--border-hairline);
+  border-radius: 24px;
   box-shadow: var(--shadow-luxury);
   transition:
-    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    transform 400ms var(--ease-luxury),
+    box-shadow 400ms var(--ease-luxury),
+    border-color 400ms var(--ease-luxury);
+}
+
+.ocean-glass:hover {
+  border-color: var(--accent-gold-light);
+  box-shadow: var(--shadow-luxury-hover);
+  transform: translateY(-3px);
 }
 
 .ocean-glass-elevated {
   background-color: var(--bg-surface);
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--border-hairline);
+  border-radius: 24px;
+  box-shadow: var(--shadow-luxury);
+  transition:
+    transform 400ms var(--ease-luxury),
+    box-shadow 400ms var(--ease-luxury),
+    border-color 400ms var(--ease-luxury);
+}
+
+.ocean-glass-elevated:hover {
+  border-color: var(--accent-gold-light);
   box-shadow: var(--shadow-luxury-hover);
 }
 
+/* Soft Recessed Section Panel (e.g., Countdown container inside Hero) */
+.ocean-card-luxury {
+  background-color: var(--bg-section);
+  border: 1px solid var(--border-hairline);
+  border-radius: 24px;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 12px 40px rgba(0, 0, 0, 0.03);
+  transition:
+    border-color 400ms var(--ease-luxury),
+    box-shadow 400ms var(--ease-luxury);
+}
+
+html.dark .ocean-card-luxury {
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 14px 44px rgba(0, 0, 0, 0.35);
+}
+
+/* Floating Pure White Countdown Cards (24px, Gold Numbers, Luxury Shadow) */
+.ocean-countdown-card {
+  background-color: var(--bg-surface);
+  border: 1px solid var(--border-hairline);
+  border-radius: 24px;
+  box-shadow: var(--shadow-countdown);
+  transition:
+    transform 400ms var(--ease-luxury),
+    box-shadow 400ms var(--ease-luxury),
+    border-color 400ms var(--ease-luxury);
+}
+
+.ocean-countdown-card:hover {
+  transform: translateY(-2px);
+  border-color: var(--accent-gold-light);
+  box-shadow: var(--shadow-luxury-hover);
+}
+
+/* Refined Inputs */
 .ocean-input {
   background-color: var(--bg-input);
   border: 1px solid var(--border-hairline);
   color: var(--text-primary);
-  transition: border-color 180ms cubic-bezier(0.16, 1, 0.3, 1), box-shadow 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition:
+    border-color 400ms var(--ease-luxury),
+    box-shadow 400ms var(--ease-luxury);
 }
 
 .ocean-input:focus {
   outline: none;
   border-color: var(--accent-gold);
-  box-shadow: 0 0 0 3px rgba(200, 169, 106, 0.14);
+  box-shadow: 0 0 0 4px rgba(217, 192, 138, 0.16);
 }
 
-/* Primary Luxury Button: White bg, Gold border, Black text -> Hover: Gold bg, White text */
+/* Primary Luxury Button: White bg, Gold Border, Black Text -> Hover: Champagne Gold, White Text (400ms) */
 .ocean-btn-gold {
   background-color: var(--bg-surface);
   border: 1px solid var(--accent-gold);
   color: var(--text-primary);
   font-weight: 600;
+  letter-spacing: 0.01em;
+  box-shadow: 0 4px 18px rgba(0, 0, 0, 0.03);
   transition:
-    background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    color 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    box-shadow 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    background-color 400ms var(--ease-luxury),
+    border-color 400ms var(--ease-luxury),
+    color 400ms var(--ease-luxury),
+    transform 400ms var(--ease-luxury),
+    box-shadow 400ms var(--ease-luxury);
 }
 
 .ocean-btn-gold:hover {
-  background-color: var(--accent-gold);
+  background-color: var(--accent-gold-champagne);
+  background-image: var(--gradient-champagne-btn);
+  border-color: var(--accent-gold-hover);
   color: #FFFFFF;
-  box-shadow: 0 10px 24px -10px rgba(200, 169, 106, 0.55);
+  transform: translateY(-1px) scale(1.012);
+  box-shadow: 0 12px 30px -10px rgba(184, 146, 78, 0.55);
 }
 
-/* Active solid gold state for selected tabs/filters */
+.ocean-btn-gold:active {
+  transform: translateY(0) scale(0.99);
+}
+
+/* Active solid Champagne Gold state for selected tabs/filters */
 .ocean-btn-gold-active {
   background-color: var(--accent-gold);
+  background-image: var(--gradient-champagne-btn);
   border: 1px solid var(--accent-gold);
   color: #FFFFFF;
   font-weight: 600;
+  box-shadow: 0 8px 24px -10px rgba(184, 146, 78, 0.5);
+  transition:
+    background-color 400ms var(--ease-luxury),
+    box-shadow 400ms var(--ease-luxury),
+    transform 400ms var(--ease-luxury);
 }
 
-/* Secondary Luxury Button: Transparent bg, Light Gold / Stone border */
+.ocean-btn-gold-active:hover {
+  border-color: var(--accent-gold-hover);
+  box-shadow: 0 12px 28px -10px rgba(184, 146, 78, 0.62);
+}
+
+/* Secondary Luxury Button: Transparent bg, Soft Gold Border */
 .ocean-btn-outline {
-  border: 1px solid var(--border-strong);
+  border: 1px solid var(--accent-gold-light);
   color: var(--text-primary);
-  background: transparent;
+  background-color: transparent;
   transition:
-    background-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    border-color 200ms cubic-bezier(0.16, 1, 0.3, 1),
-    transform 200ms cubic-bezier(0.16, 1, 0.3, 1);
+    background-color 400ms var(--ease-luxury),
+    border-color 400ms var(--ease-luxury),
+    color 400ms var(--ease-luxury),
+    transform 400ms var(--ease-luxury),
+    box-shadow 400ms var(--ease-luxury);
 }
 
 .ocean-btn-outline:hover {
-  background-color: var(--bg-card);
+  background-color: var(--bg-section);
   border-color: var(--accent-gold);
+  color: var(--text-primary);
+  transform: translateY(-1px);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.03);
 }
 
-/* Soft Champagne Lighting Gradient Helper (No neon/blue) */
+/* Champagne Gold Gradient Progress Bars */
+.ocean-progress-track {
+  background-color: var(--progress-track);
+  border-radius: 9999px;
+  overflow: hidden;
+}
+
+.ocean-progress-fill {
+  background-image: var(--gradient-champagne);
+  border-radius: 9999px;
+  box-shadow: 0 0 12px rgba(217, 192, 138, 0.35);
+  transition: width 650ms var(--ease-luxury);
+}
+
+/* Luxury Hotel Champagne Light Glow (whisper-soft, almost invisible) */
 .ocean-sunlight-glow {
-  background: radial-gradient(circle at 50% 50%, rgba(232, 216, 181, 0.48) 0%, rgba(200, 169, 106, 0.14) 45%, transparent 72%);
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(231, 216, 181, 0.34) 0%,
+    rgba(217, 192, 138, 0.14) 38%,
+    rgba(198, 167, 105, 0.04) 60%,
+    transparent 78%
+  );
 }
 
-/* Custom subtle scrollbar */
+.ocean-sunlight-glow-secondary {
+  background: radial-gradient(
+    circle at 50% 50%,
+    rgba(231, 216, 181, 0.24) 0%,
+    rgba(217, 192, 138, 0.07) 48%,
+    transparent 76%
+  );
+}
+
+/* Icon subtle gold hover helper */
+.ocean-icon-subtle {
+  color: var(--text-muted);
+  transition: color 400ms var(--ease-luxury), transform 400ms var(--ease-luxury);
+}
+
+.group:hover .ocean-icon-subtle,
+.ocean-icon-subtle:hover {
+  color: var(--accent-gold);
+}
+
+/* Pure White Navbar Luxury Shadow */
+.ocean-navbar {
+  background-color: rgba(255, 255, 255, 0.94);
+  border-bottom: 1px solid var(--border-hairline);
+  box-shadow: var(--shadow-navbar);
+}
+
+html.dark .ocean-navbar {
+  background-color: rgba(21, 20, 17, 0.92);
+}
+
+/* Custom subtle champagne scrollbar */
 ::-webkit-scrollbar {
   width: 6px;
   height: 6px;
@@ -192,11 +361,11 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(200, 169, 106, 0.35);
+  background: rgba(198, 167, 105, 0.32);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(200, 169, 106, 0.65);
+  background: rgba(184, 146, 78, 0.58);
 }
 
 @media (prefers-reduced-motion: reduce) {

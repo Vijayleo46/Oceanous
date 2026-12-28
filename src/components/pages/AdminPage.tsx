@@ -59,7 +59,7 @@ export function AdminPage({
   if (!isAuthenticated || !isAdmin || !userId) {
     return (
       <div className="max-w-xl mx-auto ocean-glass rounded-[24px] p-8 text-center space-y-4">
-        <Lock className="w-8 h-8 text-[#C8A96A] mx-auto" />
+        <Lock className="w-8 h-8 text-[#C6A769] mx-auto" strokeWidth={1.35} />
         <h1 className="text-xl font-semibold">Admin Studio Protected</h1>
         <p className="text-xs text-[var(--text-secondary)] leading-relaxed">
           Content publishing to official practice banks and current affairs capsules requires verified administrator credentials.

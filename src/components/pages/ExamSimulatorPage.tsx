@@ -228,11 +228,11 @@ export function ExamSimulatorPage({ onSaveSimulatorAttempt }: ExamSimulatorPageP
               <span>Not Answered (Visited)</span>
             </div>
             <div className="flex items-center gap-2.5">
-              <span className="w-5 h-5 rounded bg-[#C8A96A] text-white font-mono text-[10px] flex items-center justify-center font-bold">3</span>
+              <span className="w-5 h-5 rounded bg-[#C6A769] text-white font-mono text-[10px] flex items-center justify-center font-bold">3</span>
               <span>Marked for Review</span>
             </div>
             <div className="flex items-center gap-2.5">
-              <span className="w-5 h-5 rounded bg-[#1E8E5A] text-white font-mono text-[10px] flex items-center justify-center font-bold ring-2 ring-[#C8A96A]">4</span>
+              <span className="w-5 h-5 rounded bg-[#1E8E5A] text-white font-mono text-[10px] flex items-center justify-center font-bold ring-2 ring-[#C6A769]">4</span>
               <span>Answered & Marked (Evaluated)</span>
             </div>
           </div>
@@ -537,9 +537,9 @@ export function ExamSimulatorPage({ onSaveSimulatorAttempt }: ExamSimulatorPageP
               } else if (st === 'not-answered') {
                 paletteStyle = 'bg-[#D64545] text-white border-[#D64545] font-semibold';
               } else if (st === 'marked') {
-                paletteStyle = 'bg-[#C8A96A] text-white border-[#C8A96A] font-semibold';
+                paletteStyle = 'bg-[#C6A769] text-white border-[#C6A769] font-semibold';
               } else if (st === 'answered-marked') {
-                paletteStyle = 'bg-[#1E8E5A] text-white border-[#C8A96A] ring-2 ring-[#C8A96A] font-semibold';
+                paletteStyle = 'bg-[#1E8E5A] text-white border-[#C6A769] ring-2 ring-[#C6A769] font-semibold';
               }
 
               return (
@@ -567,7 +567,7 @@ export function ExamSimulatorPage({ onSaveSimulatorAttempt }: ExamSimulatorPageP
               <span>Not Answered</span>
             </div>
             <div className="flex items-center gap-2">
-              <span className="w-3 h-3 rounded bg-[#C8A96A] inline-block" />
+              <span className="w-3 h-3 rounded bg-[#C6A769] inline-block" />
               <span>Marked</span>
             </div>
             <div className="flex items-center gap-2">

@@ -59,7 +59,7 @@ import { AdminPage } from './components/pages/AdminPage';
 
 const DEFAULT_PROFILE: UserProfileRecord = {
   userId: 'guest',
-  displayName: 'Oceanous Scholar',
+  displayName: 'Sonarahh',
   examDate: '2026-07-15',
   dailyTargetQuestions: 60,
   dailyTargetMinutes: 180,
@@ -684,7 +684,7 @@ export default function App() {
   ]);
 
   return (
-    <div className="min-h-screen ocean-canvas flex flex-col">
+    <div className="min-h-screen ocean-canvas flex flex-col overflow-x-clip">
       <AnimatePresence>
         {showLoader && <OceanousLoader onDone={() => setShowLoader(false)} />}
       </AnimatePresence>
@@ -708,18 +708,17 @@ export default function App() {
       />
 
       <div className="flex-1 max-w-[1440px] w-full mx-auto flex">
-        {activePage !== 'landing' && (
-          <Sidebar
-            activePage={activePage}
-            mobileMenuOpen={mobileMenuOpen}
-            onCloseMobile={() => setMobileMenuOpen(false)}
-            onNavigate={navigateTo}
-            onOpenSearch={() => setSearchModalOpen(true)}
-            user={user}
-            displayName={profile.displayName}
-            syncingData={syncingData}
-          />
-        )}
+        <Sidebar
+          activePage={activePage}
+          showDesktop={activePage !== 'landing'}
+          mobileMenuOpen={mobileMenuOpen}
+          onCloseMobile={() => setMobileMenuOpen(false)}
+          onNavigate={navigateTo}
+          onOpenSearch={() => setSearchModalOpen(true)}
+          user={user}
+          displayName={profile.displayName}
+          syncingData={syncingData}
+        />
 
         <main className="flex-1 min-w-0 px-4 sm:px-8 py-8">
           <Breadcrumb activePage={activePage} onNavigate={navigateTo} />
@@ -743,9 +742,13 @@ export default function App() {
             >
               {activePage === 'landing' && (
                 <LandingPage
+                  displayName={profile.displayName}
                   onNavigate={navigateTo}
                   progressMap={progressMap}
                   mockAttempts={mockAttempts}
+                  studySessions={studySessions}
+                  dailyTargetQuestions={profile.dailyTargetQuestions}
+                  dailyTargetMinutes={profile.dailyTargetMinutes}
                   onStartFocusPractice={(opts) => {
                     setPyqFocusSeed({
                       subject: opts.subject ?? 'All',
@@ -867,6 +870,7 @@ export default function App() {
                 <AiTutorPage
                   initialPrompt={tutorPromptSeed}
                   tutorHistory={tutorHistory}
+                  progressMap={progressMap}
                   onSaveTutorChat={handleSaveTutorChat}
                 />
               )}

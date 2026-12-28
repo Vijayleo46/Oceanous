@@ -100,8 +100,8 @@ export function RepeatedTrendsPage({
                 </div>
               </div>
 
-              <div className="w-full h-1.5 bg-[#ECE6DA] dark:bg-white/10 rounded-full overflow-hidden">
-                <div className="h-full bg-[var(--accent-gold)]" style={{ width: `${pct}%` }} />
+              <div className="w-full h-1.5 ocean-progress-track">
+                <div className="h-full ocean-progress-fill" style={{ width: `${pct}%` }} />
               </div>
 
               <div className="space-y-2 text-xs">

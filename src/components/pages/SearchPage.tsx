@@ -238,7 +238,7 @@ export function SearchPage({
               type="checkbox"
               checked={bookmarkedOnly}
               onChange={(e) => setBookmarkedOnly(e.target.checked)}
-              className="accent-[#C8A96A]"
+              className="accent-[#C6A769]"
             />
             <span>Bookmarked Only</span>
           </label>

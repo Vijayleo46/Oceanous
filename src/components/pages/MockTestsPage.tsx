@@ -62,10 +62,23 @@ export function MockTestsPage({
     avgSecPerQuestion: number;
     timeSpentSeconds: number;
     predictedRankBand: string;
-    sectionBreakdown: Record<string, { correct: number; wrong: number; unattempted: number }>;
+    sectionBreakdown: Record<string, { correct: number; wrong: number; unattempted: number; timeSec: number }>;
+    topicScores: Array<{
+      topic: string;
+      subject: string;
+      correct: number;
+      wrong: number;
+      unattempted: number;
+      accuracy: number;
+      netScore: number;
+      timeSec: number;
+    }>;
+    fastestQSec: number;
+    slowestQSec: number;
     weakTopics: string[];
     strongTopics: string[];
   } | null>(null);
+  const [questionTimeMap, setQuestionTimeMap] = useState<Record<string, number>>({});
 
   const [aiAnalysis, setAiAnalysis] = useState<AiMockAnalysis | null>(null);
   const [analyzingAi, setAnalyzingAi] = useState(false);
@@ -83,6 +96,7 @@ export function MockTestsPage({
     setAnswers({});
     setMarked({});
     setVisited(test.questionIds[0] ? { [test.questionIds[0]]: true } : {});
+    setQuestionTimeMap({});
     setCurrentIdx(0);
     setSecondsLeft(test.durationMinutes * 60);
     setSubmittedResult(null);
@@ -115,6 +129,7 @@ export function MockTestsPage({
 
   useEffect(() => {
     if (!activeTest || submittedResult) return;
+    const activeQId = testQuestions[currentIdx]?.id;
     const id = window.setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
@@ -123,9 +138,15 @@ export function MockTestsPage({
         }
         return prev - 1;
       });
+      if (activeQId) {
+        setQuestionTimeMap((prev) => ({
+          ...prev,
+          [activeQId]: (prev[activeQId] || 0) + 1,
+        }));
+      }
     }, 1000);
     return () => window.clearInterval(id);
-  }, [activeTest, submittedResult]);
+  }, [activeTest, submittedResult, testQuestions, currentIdx]);
 
   useEffect(() => {
     if (activeTest && !submittedResult && secondsLeft === 0) {
@@ -159,23 +180,54 @@ export function MockTestsPage({
     let correctCount = 0;
     let wrongCount = 0;
     let unattemptedCount = 0;
-    const sectionBreakdown: Record<string, { correct: number; wrong: number; unattempted: number }> = {};
-    const topicPerf: Record<string, { label: string; correct: number; total: number }> = {};
+    const sectionBreakdown: Record<string, { correct: number; wrong: number; unattempted: number; timeSec: number }> = {};
+    const topicPerf: Record<
+      string,
+      {
+        topic: string;
+        subject: string;
+        label: string;
+        correct: number;
+        wrong: number;
+        unattempted: number;
+        totalAttempted: number;
+        timeSec: number;
+      }
+    > = {};
     const questionResults: Array<{ question: PyqQuestion; selectedIndex: number }> = [];
+    const attemptedTimes: number[] = [];
 
     for (const q of testQuestions) {
       if (!sectionBreakdown[q.subject]) {
-        sectionBreakdown[q.subject] = { correct: 0, wrong: 0, unattempted: 0 };
+        sectionBreakdown[q.subject] = { correct: 0, wrong: 0, unattempted: 0, timeSec: 0 };
       }
+      const qTime = questionTimeMap[q.id] || 0;
+      sectionBreakdown[q.subject].timeSec += qTime;
+
+      const tKey = `${q.subject}::${q.topic}`;
+      if (!topicPerf[tKey]) {
+        topicPerf[tKey] = {
+          topic: q.topic,
+          subject: q.subject,
+          label: `${q.subject}: ${q.topic}`,
+          correct: 0,
+          wrong: 0,
+          unattempted: 0,
+          totalAttempted: 0,
+          timeSec: 0,
+        };
+      }
+      topicPerf[tKey].timeSec += qTime;
+
       const selected = answers[q.id];
       if (selected === undefined) {
         unattemptedCount++;
         sectionBreakdown[q.subject].unattempted++;
+        topicPerf[tKey].unattempted++;
       } else {
+        attemptedTimes.push(Math.max(1, qTime));
         questionResults.push({ question: q, selectedIndex: selected });
-        const tKey = `${q.subject}: ${q.topic}`;
-        if (!topicPerf[tKey]) topicPerf[tKey] = { label: tKey, correct: 0, total: 0 };
-        topicPerf[tKey].total++;
+        topicPerf[tKey].totalAttempted++;
         if (selected === q.correctIndex) {
           correctCount++;
           sectionBreakdown[q.subject].correct++;
@@ -183,6 +235,7 @@ export function MockTestsPage({
         } else {
           wrongCount++;
           sectionBreakdown[q.subject].wrong++;
+          topicPerf[tKey].wrong++;
         }
       }
     }
@@ -195,11 +248,27 @@ export function MockTestsPage({
     const avgSecPerQuestion = attempted > 0 ? Math.round(timeSpentSeconds / attempted) : 0;
     const rankBand = predictRankBand(maxScore > 0 ? score / maxScore : 0);
 
+    const fastestQSec = attemptedTimes.length > 0 ? Math.min(...attemptedTimes) : 0;
+    const slowestQSec = attemptedTimes.length > 0 ? Math.max(...attemptedTimes) : 0;
+
+    const topicScores = Object.values(topicPerf)
+      .map((t) => ({
+        topic: t.topic,
+        subject: t.subject,
+        correct: t.correct,
+        wrong: t.wrong,
+        unattempted: t.unattempted,
+        accuracy: t.totalAttempted > 0 ? Math.round((t.correct / t.totalAttempted) * 100) : 0,
+        netScore: Number((t.correct * 2 - t.wrong * 0.5).toFixed(2)),
+        timeSec: t.timeSec,
+      }))
+      .sort((a, b) => a.accuracy - b.accuracy || b.wrong - a.wrong);
+
     const weakTopics = Object.values(topicPerf)
-      .filter((t) => t.correct / t.total < 0.7)
+      .filter((t) => t.totalAttempted > 0 && t.correct / t.totalAttempted < 0.7)
       .map((t) => t.label);
     const strongTopics = Object.values(topicPerf)
-      .filter((t) => t.correct / t.total >= 0.8)
+      .filter((t) => t.totalAttempted > 0 && t.correct / t.totalAttempted >= 0.8)
       .map((t) => t.label);
 
     const resultPayload = {
@@ -215,6 +284,9 @@ export function MockTestsPage({
       timeSpentSeconds,
       predictedRankBand: rankBand,
       sectionBreakdown,
+      topicScores,
+      fastestQSec,
+      slowestQSec,
       weakTopics,
       strongTopics,
     };
@@ -391,6 +463,129 @@ export function MockTestsPage({
               </tbody>
             </table>
           </div>
+
+          {/* Speed Report & Accuracy Report */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 text-xs">
+            <div className="p-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-[var(--accent-gold-text)]">Speed Report</span>
+                <span className="font-mono text-[var(--text-muted)]">Target &le; 36s / Q</span>
+              </div>
+              <div className="grid grid-cols-3 gap-2 font-mono tabular-nums pt-1">
+                <div>
+                  <div className="text-[11px] text-[var(--text-muted)]">Avg Speed</div>
+                  <div className="text-sm font-semibold">{submittedResult.avgSecPerQuestion}s/Q</div>
+                </div>
+                <div>
+                  <div className="text-[11px] text-[var(--text-muted)]">Fastest Q</div>
+                  <div className="text-sm font-semibold text-[#1E8E5A]">
+                    {submittedResult.fastestQSec}s
+                  </div>
+                </div>
+                <div>
+                  <div className="text-[11px] text-[var(--text-muted)]">Slowest Q</div>
+                  <div className="text-sm font-semibold text-[#D64545]">
+                    {submittedResult.slowestQSec}s
+                  </div>
+                </div>
+              </div>
+              <div className="space-y-1 pt-2 border-t border-[var(--border-hairline)]">
+                {Object.entries(submittedResult.sectionBreakdown).map(([sec, row]) => {
+                  const secAtt = row.correct + row.wrong;
+                  const secPace = secAtt > 0 ? Math.round(row.timeSec / secAtt) : 0;
+                  return (
+                    <div key={sec} className="flex items-center justify-between">
+                      <span className="text-[var(--text-secondary)]">{sec}</span>
+                      <span className="font-mono tabular-nums">
+                        {formatTime(row.timeSec)} ({secPace}s/Q)
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            <div className="p-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-2.5">
+              <div className="flex items-center justify-between">
+                <span className="font-semibold text-[#1E8E5A]">Accuracy Report</span>
+                <span className="font-mono text-[var(--text-muted)]">
+                  Attempt Rate{' '}
+                  {Math.round(
+                    ((submittedResult.correctCount + submittedResult.wrongCount) /
+                      Math.max(
+                        1,
+                        submittedResult.correctCount +
+                          submittedResult.wrongCount +
+                          submittedResult.unattemptedCount,
+                      )) *
+                      100,
+                  )}
+                  %
+                </span>
+              </div>
+              <div className="space-y-2 pt-1">
+                {Object.entries(submittedResult.sectionBreakdown).map(([sec, row]) => {
+                  const secAtt = row.correct + row.wrong;
+                  const secAcc = secAtt > 0 ? Math.round((row.correct / secAtt) * 100) : 0;
+                  return (
+                    <div key={sec} className="space-y-1">
+                      <div className="flex items-center justify-between">
+                        <span className="text-[var(--text-secondary)]">{sec}</span>
+                        <span className="font-mono tabular-nums">{secAcc}%</span>
+                      </div>
+                      <div className="w-full h-1.5 ocean-progress-track">
+                        <div
+                          className="h-full ocean-progress-fill"
+                          style={{ width: `${secAcc}%` }}
+                        />
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+          </div>
+
+          {/* Topic-wise Score Table */}
+          {submittedResult.topicScores.length > 0 && (
+            <div className="pt-2 space-y-2">
+              <h3 className="text-sm font-semibold">Topic-wise Score Breakdown</h3>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left border-collapse text-xs">
+                  <thead>
+                    <tr className="border-b border-[var(--border-hairline)] text-[var(--text-muted)]">
+                      <th className="py-2 pr-3 font-medium">Topic</th>
+                      <th className="py-2 px-3 font-medium">Subject</th>
+                      <th className="py-2 px-2 font-medium text-right">Right</th>
+                      <th className="py-2 px-2 font-medium text-right">Wrong</th>
+                      <th className="py-2 px-2 font-medium text-right">Accuracy</th>
+                      <th className="py-2 pl-2 font-medium text-right">Net Score</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-[var(--border-hairline)]">
+                    {submittedResult.topicScores.map((ts) => (
+                      <tr key={`${ts.subject}-${ts.topic}`}>
+                        <td className="py-2 pr-3 font-medium">{ts.topic}</td>
+                        <td className="py-2 px-3 text-[var(--text-secondary)]">{ts.subject}</td>
+                        <td className="py-2 px-2 text-right font-mono tabular-nums text-[#1E8E5A]">
+                          {ts.correct}
+                        </td>
+                        <td className="py-2 px-2 text-right font-mono tabular-nums text-[#D64545]">
+                          {ts.wrong}
+                        </td>
+                        <td className="py-2 px-2 text-right font-mono tabular-nums">
+                          {ts.accuracy}%
+                        </td>
+                        <td className="py-2 pl-2 text-right font-mono tabular-nums text-[var(--accent-gold-text)] font-semibold">
+                          {ts.netScore}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
+          )}
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-4 pt-2 text-xs">
             <div className="p-4 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] space-y-1.5">
@@ -651,10 +846,10 @@ export function MockTestsPage({
                 else if (st === 'not-answered')
                   style = 'bg-[#D64545] text-white border-[#D64545] font-semibold';
                 else if (st === 'marked')
-                  style = 'bg-[#C8A96A] text-white border-[#C8A96A] font-semibold';
+                  style = 'bg-[#C6A769] text-white border-[#C6A769] font-semibold';
                 else if (st === 'answered-marked')
                   style =
-                    'bg-[#1E8E5A] text-white border-[#C8A96A] ring-2 ring-[#C8A96A] font-semibold';
+                    'bg-[#1E8E5A] text-white border-[#C6A769] ring-2 ring-[#C6A769] font-semibold';
 
                 return (
                   <button
@@ -681,7 +876,7 @@ export function MockTestsPage({
                 <span>Not Answered</span>
               </div>
               <div className="flex items-center gap-2">
-                <span className="w-3 h-3 rounded bg-[#C8A96A] inline-block" />
+                <span className="w-3 h-3 rounded bg-[#C6A769] inline-block" />
                 <span>Marked</span>
               </div>
               <div className="flex items-center gap-2">
@@ -787,7 +982,7 @@ export function MockTestsPage({
               onClick={() => setShowDailyRecap((v) => !v)}
               className="px-3.5 py-2 text-xs rounded-lg ocean-btn-outline inline-flex items-center gap-1.5"
             >
-              <BookOpen className="w-3.5 h-3.5 text-[#C8A96A]" />
+              <BookOpen className="w-3.5 h-3.5 text-[#C6A769]" />
               {showDailyRecap ? 'Hide Recap' : 'Recap First'}
             </button>
             <button

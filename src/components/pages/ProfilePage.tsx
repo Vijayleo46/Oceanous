@@ -124,13 +124,13 @@ export function ProfilePage({
         <div className="ocean-glass rounded-[22px] p-6 space-y-2">
           <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
             <span>Total XP</span>
-            <Trophy className="w-4 h-4 text-[#C8A96A]" strokeWidth={1.5} />
+            <Trophy className="w-4 h-4 text-[#C6A769]" strokeWidth={1.35} />
           </div>
           <div className="text-3xl font-semibold text-[var(--accent-gold-text)]">
             <AnimatedCounter value={stats.xp} suffix=" XP" />
           </div>
-          <div className="w-full h-1.5 bg-[#ECE6DA] dark:bg-white/10 rounded-full overflow-hidden">
-            <div className="h-full bg-[var(--accent-gold)]" style={{ width: `${stats.levelProgress}%` }} />
+          <div className="w-full h-1.5 ocean-progress-track">
+            <div className="h-full ocean-progress-fill" style={{ width: `${stats.levelProgress}%` }} />
           </div>
           <div className="text-[11px] text-[var(--text-muted)] font-mono">
             Level {stats.level} · {stats.nextLevelXp - stats.xp} XP to next rank
@@ -140,7 +140,7 @@ export function ProfilePage({
         <div className="ocean-glass rounded-[22px] p-6 space-y-2">
           <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
             <span>Current Rank</span>
-            <Award className="w-4 h-4 text-[#C8A96A]" strokeWidth={1.5} />
+            <Award className="w-4 h-4 text-[#C6A769]" strokeWidth={1.35} />
           </div>
           <div className="text-xl font-semibold mt-2">{stats.rankTitle}</div>
           <p className="text-xs text-[var(--text-muted)]">Target Exam · {profile.examDate}</p>
@@ -160,7 +160,7 @@ export function ProfilePage({
         <div className="ocean-glass rounded-[22px] p-6 space-y-2">
           <div className="flex items-center justify-between text-xs text-[var(--text-secondary)]">
             <span>Questions Mastered</span>
-            <Flame className="w-4 h-4 text-[#C8A96A]" strokeWidth={1.5} />
+            <Flame className="w-4 h-4 text-[#C6A769]" strokeWidth={1.35} />
           </div>
           <div className="text-3xl font-semibold text-[#1E8E5A]">
             <AnimatedCounter value={stats.solved} />
@@ -210,9 +210,9 @@ export function ProfilePage({
                     {row.done} / {row.total} ({row.pct}%)
                   </span>
                 </div>
-                <div className="w-full h-1.5 bg-[#ECE6DA] dark:bg-white/10 rounded-full overflow-hidden">
+                <div className="w-full h-1.5 ocean-progress-track">
                   <div
-                    className="h-full bg-[var(--accent-gold)] transition-all duration-500"
+                    className="h-full ocean-progress-fill"
                     style={{ width: `${row.pct}%` }}
                   />
                 </div>

@@ -3,22 +3,21 @@ import { Bookmark, Check, X } from 'lucide-react';
 import {
   getQuestionInsight,
   getQuestionMeta,
-  isHighYieldPyq,
   PYQ_BANK,
   type PyqQuestion,
 } from '../../data/questions';
-import { FORMULA_CARDS, type FormulaCategory } from '../../data/studyContent';
+import { CURRENT_AFFAIRS, FORMULA_CARDS, type FormulaCategory } from '../../data/studyContent';
 import { SSC_CHSL_SYLLABUS } from '../../data/syllabus';
 import type { QuestionProgressRecord, RevisionItemRecord, SubjectName } from '../../lib/firebase';
 
 export type HubTab =
   | 'wrong'
   | 'bookmarked'
-  | 'high-weightage'
-  | 'quick-formulas'
-  | 'quick-grammar'
+  | 'weak-topics'
+  | 'formula-revision'
+  | 'grammar-revision'
   | 'reasoning-tricks'
-  | 'gk-notes';
+  | 'gk-oneliners';
 
 interface RevisionHubPageProps {
   progressMap: Record<string, QuestionProgressRecord>;
@@ -39,21 +38,21 @@ interface RevisionHubPageProps {
   onPracticeTopic?: (subject: SubjectName, topicKeyword: string) => void;
 }
 
-const REVISION_TABS: Array<{ id: HubTab; label: string }> = [
+const SMART_REVISION_TABS: Array<{ id: HubTab; label: string }> = [
   { id: 'wrong', label: 'Wrong Questions' },
   { id: 'bookmarked', label: 'Bookmarked Questions' },
-  { id: 'high-weightage', label: 'High-weightage Topics' },
-  { id: 'quick-formulas', label: 'Quick Formula Revision' },
-  { id: 'quick-grammar', label: 'Quick Grammar Revision' },
-  { id: 'reasoning-tricks', label: 'Top Reasoning Tricks' },
-  { id: 'gk-notes', label: 'Important GK Notes' },
+  { id: 'weak-topics', label: 'Weak Topics' },
+  { id: 'formula-revision', label: 'Formula Revision' },
+  { id: 'grammar-revision', label: 'Grammar Revision' },
+  { id: 'reasoning-tricks', label: 'Reasoning Tricks' },
+  { id: 'gk-oneliners', label: 'GK One-Liners' },
 ];
 
 const TAB_TO_FORMULA_CAT: Partial<Record<HubTab, FormulaCategory>> = {
-  'quick-formulas': 'Maths Formulas',
-  'quick-grammar': 'English Grammar Rules',
+  'formula-revision': 'Maths Formulas',
+  'grammar-revision': 'English Grammar Rules',
   'reasoning-tricks': 'Reasoning Shortcuts',
-  'gk-notes': 'Static GK Notes',
+  'gk-oneliners': 'Static GK Notes',
 };
 
 export function RevisionHubPage({
@@ -70,16 +69,41 @@ export function RevisionHubPage({
     setTab(initialTab);
   }, [initialTab]);
 
+  const weakTopicStats = useMemo(() => {
+    const entries = Object.values(progressMap).filter((e) => e.attempts > 0);
+    const grouped: Record<
+      string,
+      { subject: SubjectName; topic: string; attempts: number; correct: number }
+    > = {};
+    for (const e of entries) {
+      const key = `${e.subject}::${e.topic}`;
+      if (!grouped[key]) {
+        grouped[key] = { subject: e.subject, topic: e.topic, attempts: 0, correct: 0 };
+      }
+      grouped[key].attempts += e.attempts;
+      grouped[key].correct += e.correctCount;
+    }
+    return Object.values(grouped)
+      .map((item) => ({
+        ...item,
+        acc: Math.round((item.correct / item.attempts) * 100),
+      }))
+      .filter((t) => t.acc < 75)
+      .sort((a, b) => a.acc - b.acc);
+  }, [progressMap]);
+
   const questions = useMemo(() => {
     if (tab === 'wrong') return PYQ_BANK.filter((q) => progressMap[q.id]?.lastWrong);
     if (tab === 'bookmarked') return PYQ_BANK.filter((q) => progressMap[q.id]?.bookmarked);
-    if (tab === 'high-weightage') {
-      return PYQ_BANK.filter((q) => isHighYieldPyq(q))
-        .sort((a, b) => b.repeatFrequency - a.repeatFrequency)
-        .slice(0, 20);
+    if (tab === 'weak-topics') {
+      const weakSet = new Set(weakTopicStats.map((w) => w.topic));
+      if (weakSet.size > 0) {
+        return PYQ_BANK.filter((q) => weakSet.has(q.topic));
+      }
+      return [...PYQ_BANK].sort((a, b) => b.repeatFrequency - a.repeatFrequency).slice(0, 16);
     }
     return [];
-  }, [tab, progressMap]);
+  }, [tab, progressMap, weakTopicStats]);
 
   const formulaDeck = useMemo(() => {
     const cat = TAB_TO_FORMULA_CAT[tab];
@@ -96,25 +120,26 @@ export function RevisionHubPage({
     [],
   );
 
-  const isQuestionTab = tab === 'wrong' || tab === 'bookmarked' || tab === 'high-weightage';
+  const isQuestionTab = tab === 'wrong' || tab === 'bookmarked' || tab === 'weak-topics';
 
   return (
     <div className="space-y-6 pb-10">
       <div className="pb-5 border-b border-[var(--border-hairline)]">
         <p className="text-xs font-mono text-[var(--accent-gold-text)]">
-          OCEANOUS · Final Revision Mode
+          Last 48 Hours · High-Yield Recall
         </p>
         <h1 className="font-display text-2xl sm:text-3xl font-semibold tracking-tight mt-1">
-          Revision Mode
+          Smart Revision
         </h1>
         <p className="text-sm text-[var(--text-secondary)] mt-1">
-          Rapid revision across wrong questions, bookmarks, high-weightage topics, formulas, grammar rules, reasoning tricks, and GK notes.
+          Zero-clutter rapid revision across wrong questions, bookmarks, weak topics, formulas,
+          grammar rules, reasoning tricks, and GK one-liners.
         </p>
       </div>
 
-      {/* Exact 7 Revision Mode Tabs */}
+      {/* Exact 7 Smart Revision Tabs */}
       <div className="flex flex-wrap items-center gap-1.5 p-1 ocean-glass rounded-lg w-fit">
-        {REVISION_TABS.map((item) => (
+        {SMART_REVISION_TABS.map((item) => (
           <button
             key={item.id}
             type="button"
@@ -130,24 +155,30 @@ export function RevisionHubPage({
         ))}
       </div>
 
-      {/* High-Weightage Syllabus Map when on High-weightage Topics tab */}
-      {tab === 'high-weightage' && (
-        <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {highWeightSyllabus.map((sec) => (
-            <div key={sec.subject} className="ocean-glass rounded-[22px] p-5 space-y-3">
-              <div className="text-xs font-mono font-semibold text-[var(--accent-gold-text)]">
-                {sec.subject} · High-Weightage Areas
+      {/* Weak Topics Priority Summary */}
+      {tab === 'weak-topics' && (
+        <section className="space-y-4">
+          {weakTopicStats.length > 0 ? (
+            <div className="ocean-glass rounded-[22px] p-5 space-y-3">
+              <div className="text-xs font-mono font-semibold text-[#D64545]">
+                Detected Weak Topics (&lt; 75% Accuracy)
               </div>
-              <div className="divide-y divide-[var(--border-hairline)]">
-                {sec.topics.map((t) => (
-                  <div key={t.topic} className="py-2 flex items-center justify-between gap-3 text-xs">
-                    <span className="font-medium text-[var(--text-primary)]">{t.topic}</span>
-                    <div className="flex items-center gap-3 shrink-0">
-                      <span className="font-mono text-[var(--text-muted)]">{t.avgQuestionsInTier1}</span>
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                {weakTopicStats.map((w) => (
+                  <div
+                    key={`${w.subject}-${w.topic}`}
+                    className="p-3.5 rounded-xl border border-[var(--border-hairline)] bg-[var(--bg-surface)] flex items-center justify-between gap-3 text-xs"
+                  >
+                    <div className="min-w-0">
+                      <div className="font-semibold truncate">{w.topic}</div>
+                      <div className="text-[var(--text-muted)]">{w.subject}</div>
+                    </div>
+                    <div className="flex items-center gap-2.5 shrink-0">
+                      <span className="font-mono text-[#D64545] tabular-nums">{w.acc}%</span>
                       {onPracticeTopic && (
                         <button
                           type="button"
-                          onClick={() => onPracticeTopic(sec.subject, t.topic.split('&')[0].trim())}
+                          onClick={() => onPracticeTopic(w.subject, w.topic.split(' ')[0])}
                           className="text-[var(--accent-gold-text)] underline underline-offset-4"
                         >
                           Practice
@@ -158,11 +189,47 @@ export function RevisionHubPage({
                 ))}
               </div>
             </div>
-          ))}
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+              {highWeightSyllabus.map((sec) => (
+                <div key={sec.subject} className="ocean-glass rounded-[22px] p-5 space-y-3">
+                  <div className="text-xs font-mono font-semibold text-[var(--accent-gold-text)]">
+                    {sec.subject} · Priority High-Weightage Topics
+                  </div>
+                  <div className="divide-y divide-[var(--border-hairline)]">
+                    {sec.topics.map((t) => (
+                      <div
+                        key={t.topic}
+                        className="py-2 flex items-center justify-between gap-3 text-xs"
+                      >
+                        <span className="font-medium text-[var(--text-primary)]">{t.topic}</span>
+                        <div className="flex items-center gap-3 shrink-0">
+                          <span className="font-mono text-[var(--text-muted)]">
+                            {t.avgQuestionsInTier1}
+                          </span>
+                          {onPracticeTopic && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                onPracticeTopic(sec.subject, t.topic.split('&')[0].trim())
+                              }
+                              className="text-[var(--accent-gold-text)] underline underline-offset-4"
+                            >
+                              Practice
+                            </button>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </section>
       )}
 
-      {/* Question Sets (Wrong Questions / Bookmarked Questions / High-Weightage PYQs) */}
+      {/* Question Sets */}
       {isQuestionTab && (
         <>
           {questions.length === 0 ? (
@@ -173,7 +240,7 @@ export function RevisionHubPage({
                   : 'No bookmarked questions saved yet'}
               </p>
               <p className="text-xs text-[var(--text-secondary)]">
-                Attempt or bookmark questions in Question Practice or Mock Tests to revise them here.
+                Attempt or bookmark questions during practice or mock tests to revise them here.
               </p>
             </div>
           ) : (
@@ -189,7 +256,8 @@ export function RevisionHubPage({
                   <article key={q.id} className="ocean-glass rounded-[22px] p-6 space-y-4">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div className="text-xs text-[var(--accent-gold-text)] font-mono">
-                        {q.subject} · {q.topic} · {meta.difficultyLabel} · Repeated {q.repeatFrequency}×
+                        {q.subject} · {q.topic} · {meta.difficultyLabel} · Repeated{' '}
+                        {q.repeatFrequency}×
                       </div>
                       <button
                         type="button"
@@ -205,13 +273,16 @@ export function RevisionHubPage({
                       </button>
                     </div>
 
-                    <h2 className="text-base sm:text-lg font-medium leading-relaxed">{q.question}</h2>
+                    <h2 className="text-base sm:text-lg font-medium leading-relaxed">
+                      {q.question}
+                    </h2>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                       {q.options.map((opt, idx) => {
                         const isPicked = picked === idx;
                         const isRight = idx === q.correctIndex;
-                        let cls = 'border-[var(--border-hairline)] hover:border-[var(--accent-gold)]';
+                        let cls =
+                          'border-[var(--border-hairline)] hover:border-[var(--accent-gold)]';
                         if (answered) {
                           if (isRight) cls = 'border-[#1E8E5A] bg-[#1E8E5A]/10';
                           else if (isPicked) cls = 'border-[#D64545] bg-[#D64545]/10';
@@ -244,7 +315,9 @@ export function RevisionHubPage({
                           Correct Answer: {String.fromCharCode(65 + q.correctIndex)}.{' '}
                           {q.options[q.correctIndex]}
                         </div>
-                        <p className="text-[var(--text-secondary)] leading-relaxed">{q.explanation}</p>
+                        <p className="text-[var(--text-secondary)] leading-relaxed">
+                          {q.explanation}
+                        </p>
                         <p className="text-[var(--accent-gold-text)] font-mono">
                           Shortcut: {q.shortcut}
                         </p>
@@ -262,25 +335,51 @@ export function RevisionHubPage({
         </>
       )}
 
-      {/* Quick Formula / Grammar / Reasoning Tricks / Important GK Notes */}
+      {/* Formula Revision / Grammar Revision / Reasoning Tricks / GK One-Liners */}
       {formulaDeck.length > 0 && (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
-          {formulaDeck.map((card) => (
-            <article key={card.id} className="ocean-glass rounded-[22px] p-6 space-y-3">
-              <div className="text-xs font-mono text-[var(--accent-gold-text)]">
-                {card.category} · {card.topic}
+        <div className="space-y-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+            {formulaDeck.map((card) => (
+              <article key={card.id} className="ocean-glass rounded-[22px] p-6 space-y-3">
+                <div className="text-xs font-mono text-[var(--accent-gold-text)]">
+                  {card.category} · {card.topic}
+                </div>
+                <h2 className="text-base font-semibold text-[var(--text-primary)]">{card.title}</h2>
+                <pre className="p-3.5 rounded-xl ocean-input font-mono text-xs whitespace-pre-wrap leading-relaxed">
+                  {card.formula}
+                </pre>
+                <div className="text-xs text-[var(--text-secondary)]">
+                  <span className="font-medium text-[var(--text-primary)]">Example: </span>
+                  {card.example}
+                </div>
+                <div className="text-xs text-[var(--accent-gold-text)]">{card.examNote}</div>
+              </article>
+            ))}
+          </div>
+
+          {tab === 'gk-oneliners' && (
+            <div className="ocean-glass rounded-[22px] p-6 space-y-4">
+              <div className="flex items-center justify-between border-b border-[var(--border-hairline)] pb-3">
+                <h2 className="text-base font-semibold">High-Probability Static &amp; GK One-Liners</h2>
+                <span className="text-xs font-mono text-[var(--accent-gold-text)]">
+                  Quick Last-Hour Scan
+                </span>
               </div>
-              <h2 className="text-base font-semibold text-[var(--text-primary)]">{card.title}</h2>
-              <pre className="p-3.5 rounded-xl ocean-input font-mono text-xs whitespace-pre-wrap leading-relaxed">
-                {card.formula}
-              </pre>
-              <div className="text-xs text-[var(--text-secondary)]">
-                <span className="font-medium text-[var(--text-primary)]">Example: </span>
-                {card.example}
+              <div className="divide-y divide-[var(--border-hairline)]">
+                {CURRENT_AFFAIRS.map((item) => (
+                  <div key={item.id} className="py-3 first:pt-0 last:pb-0 space-y-1 text-xs">
+                    <div className="font-semibold text-[var(--text-primary)]">
+                      {item.title}{' '}
+                      <span className="font-mono text-[var(--accent-gold-text)]">
+                        · {item.category}
+                      </span>
+                    </div>
+                    <p className="text-[var(--text-secondary)]">{item.examAngle}</p>
+                  </div>
+                ))}
               </div>
-              <div className="text-xs text-[var(--accent-gold-text)]">{card.examNote}</div>
-            </article>
-          ))}
+            </div>
+          )}
         </div>
       )}
     </div>

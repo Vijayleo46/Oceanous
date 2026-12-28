@@ -13,7 +13,7 @@ export function ProgressRing({
   value,
   size = 84,
   strokeWidth = 6,
-  color = '#C8A96A',
+  color = '#C6A769',
   label,
   sublabel,
 }: ProgressRingProps) {
@@ -34,8 +34,7 @@ export function ProgressRing({
             cy={size / 2}
             r={radius}
             fill="none"
-            stroke="currentColor"
-            strokeOpacity={0.1}
+            stroke="var(--progress-track)"
             strokeWidth={strokeWidth}
           />
           <motion.circle
